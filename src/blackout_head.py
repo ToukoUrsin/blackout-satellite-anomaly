@@ -157,7 +157,7 @@ def fixed_stats(Xs):
 #   3. *cross-check*: distance from the median of the sibling channels, after removing each channel's rolling offset.
 #   Each part is scaled by its 99.9th percentile on nominal training data. Scales are multiplied by a running (~3 h) estimate of the
 #   channel's current step-to-step noise relative to training, so added sensor noise raises the bar instead of raising alarms.
-#   When no channel has a reading in the last 2 minutes the output is **CAN'T TELL** (NaN), never NORMAL.
+#   When no channel has a reading in the last 5 minutes the output is **CAN'T TELL** (NaN), never NORMAL.
 
 # %%
 @njit(cache=True)
@@ -233,7 +233,7 @@ def score_E(X, rmed, rsc, roff, s2, sdt, ssp, d1, q, fresh, agg_k, smooth, use_j
         score[t] = sm
     return score, nfresh
 
-FRESH = 4  # steps: a reading counts as fresh for 2 minutes
+FRESH = 10  # steps: a reading counts as fresh for 5 minutes (raw sampling is sparser than 30 s in some periods)
 def run_E(Xs, cfg, stats=None, comp=False):
     if stats is None:
         stats = roll_stats(Xs) if cfg['norm'] == 'roll' else fixed_stats(Xs)
@@ -258,7 +258,8 @@ def run_B2(Xs, stats=None):
     return s, None, Zf.argmax(1)
 
 # %% [markdown]
-# Calibrate the three parts of E on nominal training data (99.9th percentile of each part -> 1.0), separately for fixed and rolling statistics.
+# Calibrate the three parts of E on nominal training data, separately for fixed and rolling statistics: each part is divided by its
+# 99.9th percentile there, so the parts are on a common scale (1.0 = rarer than 999 of 1000 nominal training steps).
 
 # %%
 QS = {}
@@ -266,7 +267,8 @@ for norm in ('fixed', 'roll'):
     c0 = {'q': [1.0, 1.0, 1.0], 'agg_k': 1, 'smooth': 0.0, 'jump': True, 'x': True, 'adapt': False, 'norm': norm}
     _, _, _, comp = run_E(X[a_tr:b_tr], c0, comp=True)
     nm = nominal[a_tr:b_tr]
-    QS[norm] = [float(np.nanquantile(comp[nm][:, :, i], 0.999)) for i in range(3)]
+    for cal in (0.999,):
+        QS[(norm, cal)] = [float(np.nanquantile(comp[nm][:, :, i], cal)) for i in range(3)]
     del comp
 print('99.9% part quantiles on nominal training data:', QS)
 tick('calibrated')
@@ -277,7 +279,8 @@ tick('calibrated')
 # * **Detected event**: an episode overlaps [event start, event end + 30 min]. Each labelled event counts once, however many steps it lasts (event-level recall; a long event detected at one step is still one event).
 # * **Detection delay**: first alert step inside that window minus event start (0 if an episode was already on).
 # * **False-alert episode**: an episode overlapping no event window and no labelled communication gap. Rate = per 24 h of evaluated time.
-# * **Precision** = detected events / (detected events + false-alert episodes), so splitting one long alarm into many pieces cannot raise it. Threshold = the one maximising event-F1 on validation data.
+# * **Precision** = detected events / (detected events + false-alert episodes), so splitting one long alarm into many pieces cannot raise it.
+# * **Threshold** (every detector, same rule): the highest validation event recall with at most **one false-alert episode per 7 days** on clean validation data.
 # * **Missed, no evidence**: a missed event during which the detector had no fresh reading at any step of its window.
 # * Labelled targets: categories "Anomaly" and "Rare Event" of the dataset's labels on these channels.
 
@@ -342,15 +345,21 @@ def evaluate(score, lo, hi, thr, evs=None, gaps=None, nfresh=None, top=None, det
         m['detail'] = rows
     return m
 
+FA_BUDGET = 1 / 7  # false-alert episodes per 24 h that an operator is assumed to tolerate: one per week
 def pick_threshold(score, lo, hi):
+    """Highest event recall whose false-alert rate stays within FA_BUDGET on the given (validation) period; ties -> higher threshold."""
     s = score[~np.isnan(score)]
-    cands = np.unique(np.quantile(s, np.r_[np.linspace(0.95, 0.999, 40), np.linspace(0.999, 0.99999, 60)]))
+    cands = np.unique(np.quantile(s, np.r_[np.linspace(0.9, 0.999, 60), np.linspace(0.999, 0.99999, 80)]))
     best = None
     for th in cands:
         m = evaluate(score, lo, hi, th)
-        key = (m['f1'], th)
+        if m['fa_per_24h'] > FA_BUDGET:
+            continue
+        key = (m['recall'], th)
         if best is None or key > best[0]:
             best = (key, th, m)
+    if best is None:
+        th = float(cands[-1]); return th, evaluate(score, lo, hi, th)
     return float(best[1]), best[2]
 
 # %% [markdown]
@@ -388,8 +397,9 @@ def seg(Xfull, lo, hi):
 
 # %% [markdown]
 # ## 7. Validation (2005-2008). Design choices for E are made here only.
-# Each E variant gets its threshold on clean **2005-2006**, then is scored on **2007-2008** (clean + one middle-severity copy of each disruption, seed 100).
-# The variant with the best mean F1 there is kept. Final thresholds for all detectors are then set on the full 2005-2008 clean period.
+# Each E variant gets its threshold on clean 2005-2008 data (rule above), then is scored at that threshold on the clean period and on one
+# middle-severity copy of each disruption (seed 100, never used for evaluation). The variant with the best mean event-F1 over these five
+# copies is kept. As a stability check we also report each variant's F1 on 2007-2008 when its threshold is chosen on 2005-2006 only.
 
 # %%
 a_v, b_v = SPL['val']; aA, bA = SPL['valA']; aB, bB = SPL['valB']
@@ -404,44 +414,54 @@ def cut(s, lo, hi):  # slice a validation-segment score to [lo, hi)
     o = a_v - WARM
     return s[lo - o:hi - o]
 
-GRID = [dict(norm=nm_, jump=j, x=xx, agg_k=k, smooth=sm, adapt=True)
-        for nm_ in ('fixed', 'roll') for j in (False, True) for xx in (False, True) for k in (1, 2) for sm in (0.0, 0.6)]
-vrows = []
-for g in GRID:
-    cfg = dict(g, q=QS[g['norm']])
+GRID = [dict(norm=nm_, cal=cal, jump=j, x=xx, agg_k=k, smooth=sm, adapt=True)
+        for nm_ in ('fixed', 'roll') for cal in (0.999,) for j in (False, True) for xx in (False, True) for k in (1, 2) for sm in (0.0, 0.6)]
+def eval_variant(g):
+    cfg = dict(g, q=QS[(g['norm'], g['cal'])])
     sc = {key: run_E(Xs, cfg, val_stats[key][g['norm']])[0] for key, Xs in val_sets.items()}
-    th, mA = pick_threshold(cut(sc[('clean', None)], aA, bA), aA, bA)
-    row = {**g, 'thrA': th, 'f1_A': mA['f1']}
+    th, _ = pick_threshold(sc[('clean', None)][WARM:], a_v, b_v)
+    row = {**g, 'thr': th}
     f1s = []
     for key, s in sc.items():
-        m = evaluate(cut(s, aB, bB), aB, bB, th)
-        row[f'f1_B_{key[0]}'] = m['f1']; row[f'fa24_B_{key[0]}'] = m['fa_per_24h']; row[f'rec_B_{key[0]}'] = m['recall']
+        m = evaluate(s[WARM:], a_v, b_v, th)
+        row[f'f1_{key[0]}'] = m['f1']; row[f'rec_{key[0]}'] = m['recall']; row[f'fa24_{key[0]}'] = m['fa_per_24h']
         f1s.append(m['f1'])
-    row['f1_B_mean'] = float(np.mean(f1s))
-    vrows.append(row)
-    tick(f"variant {g} f1_A={mA['f1']:.3f} f1_B_mean={row['f1_B_mean']:.3f}")
-val_df = pd.DataFrame(vrows).sort_values(['f1_B_mean', 'f1_A'], ascending=False).reset_index(drop=True)
+    row['f1_mean'] = float(np.mean(f1s))
+    thA, _ = pick_threshold(cut(sc[('clean', None)], aA, bA), aA, bA)
+    row['f1_valB_from_valA'] = evaluate(cut(sc[('clean', None)], aB, bB), aB, bB, thA)['f1']
+    return row
+import multiprocessing as mp
+with mp.get_context('fork').Pool(os.cpu_count()) as pool:   # variants are independent; 4 workers on a Kaggle CPU session
+    vrows = pool.map(eval_variant, GRID, chunksize=1)
+tick(f'{len(GRID)} variants scored')
+val_df = pd.DataFrame(vrows).sort_values(['f1_mean', 'f1_clean'], ascending=False).reset_index(drop=True)
 pd.set_option('display.width', 300); pd.set_option('display.max_columns', 40)
 print(val_df.round(3).to_string())
 val_df.to_csv(f'{OUT}/validation_variants.csv', index=False)
 
-# baselines through the same A->B protocol, for reference
+# baselines through the same protocol, for reference
 for name, fn in (('B1 hold-z', run_B1), ('B2 rolling-z', run_B2)):
     sc = {key: fn(Xs, val_stats[key]['roll'])[0] for key, Xs in val_sets.items()}
-    th, mA = pick_threshold(cut(sc[('clean', None)], aA, bA), aA, bA)
-    f1s = [evaluate(cut(s, aB, bB), aB, bB, th) for s in sc.values()]
-    print(name, 'f1_A', round(mA['f1'], 3), 'f1_B per condition', [round(m['f1'], 3) for m in f1s], 'fa24_B', [round(m['fa_per_24h'], 3) for m in f1s],
-          'mean', round(np.mean([m['f1'] for m in f1s]), 3))
+    th, _ = pick_threshold(sc[('clean', None)][WARM:], a_v, b_v)
+    ms = [evaluate(s[WARM:], a_v, b_v, th) for s in sc.values()]
+    print(name, 'thr', round(th, 3), 'F1 per condition (clean, missing, blackout, noise, channels)', [round(m['f1'], 3) for m in ms],
+          'recall', [round(m['recall'], 3) for m in ms], 'fa24', [round(m['fa_per_24h'], 3) for m in ms], 'mean F1', round(np.mean([m['f1'] for m in ms]), 3))
 
 best = val_df.iloc[0]
-CFG = dict(norm=best.norm, jump=bool(best.jump), x=bool(best.x), agg_k=int(best.agg_k), smooth=float(best.smooth), adapt=True)
-CFG['q'] = QS[CFG['norm']]
-print('chosen E variant:', CFG)
+CFG = dict(norm=best.norm, cal=float(best.cal), jump=bool(best.jump), x=bool(best.x), agg_k=int(best.agg_k), smooth=float(best.smooth), adapt=True)
+CFG['q'] = QS[(CFG['norm'], CFG['cal'])]
+print('chosen E variant (best mean F1 over the five validation copies):', CFG)
+# For an informative comparison we also carry the variant with the best *clean* validation F1 (same threshold rule).
+bc = val_df.sort_values(['f1_clean', 'f1_mean'], ascending=False).iloc[0]
+CFG_C = dict(norm=bc.norm, cal=float(bc.cal), jump=bool(bc.jump), x=bool(bc.x), agg_k=int(bc.agg_k), smooth=float(bc.smooth), adapt=True)
+CFG_C['q'] = QS[(CFG_C['norm'], CFG_C['cal'])]
+print('best clean-validation variant (reported as E-clean):', CFG_C)
 tick('validation grid done')
 
 # %%
 METHODS = {'B1 hold-z': run_B1, 'B2 rolling-z': run_B2,
-           'E evidence-aware': lambda Xs, st: run_E(Xs, CFG, st if CFG['norm'] == 'roll' else fixed_stats(Xs))}
+           'E evidence-aware': lambda Xs, st: run_E(Xs, CFG, st if CFG['norm'] == 'roll' else fixed_stats(Xs)),
+           'E-clean': lambda Xs, st: run_E(Xs, CFG_C, st if CFG_C['norm'] == 'roll' else fixed_stats(Xs))}
 THR, VALM = {}, {}
 for name, fn in METHODS.items():
     s = fn(val_sets[('clean', None)], val_stats[('clean', None)]['roll'])[0][WARM:]
@@ -449,4 +469,4 @@ for name, fn in METHODS.items():
     VALM[name] = m
     print(f'{name:18s} threshold={THR[name]:.3f}', {k: (round(v, 3) if isinstance(v, float) else v) for k, v in m.items()})
 del val_sets, val_stats
-json.dump({'CFG': CFG, 'THR': THR, 'QS': QS, 'VAL': VALM}, open(f'{OUT}/validation_choice.json', 'w'), indent=1, default=float)
+json.dump({'CFG': CFG, 'CFG_C': CFG_C, 'THR': THR, 'QS': {f'{k[0]}_{k[1]}': v for k, v in QS.items()}, 'VAL': VALM}, open(f'{OUT}/validation_choice.json', 'w'), indent=1, default=float)

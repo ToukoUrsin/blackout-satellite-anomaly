@@ -157,7 +157,7 @@ def fixed_stats(Xs):
 #   3. *cross-check*: distance from the median of the sibling channels, after removing each channel's rolling offset.
 #   Each part is scaled by its 99.9th percentile on nominal training data. Scales are multiplied by a running (~3 h) estimate of the
 #   channel's current step-to-step noise relative to training, so added sensor noise raises the bar instead of raising alarms.
-#   When no channel has a reading in the last 2 minutes the output is **CAN'T TELL** (NaN), never NORMAL.
+#   When no channel has a reading in the last 5 minutes the output is **CAN'T TELL** (NaN), never NORMAL.
 
 # %%
 @njit(cache=True)
@@ -233,7 +233,7 @@ def score_E(X, rmed, rsc, roff, s2, sdt, ssp, d1, q, fresh, agg_k, smooth, use_j
         score[t] = sm
     return score, nfresh
 
-FRESH = 4  # steps: a reading counts as fresh for 2 minutes
+FRESH = 10  # steps: a reading counts as fresh for 5 minutes (raw sampling is sparser than 30 s in some periods)
 def run_E(Xs, cfg, stats=None, comp=False):
     if stats is None:
         stats = roll_stats(Xs) if cfg['norm'] == 'roll' else fixed_stats(Xs)
@@ -258,7 +258,8 @@ def run_B2(Xs, stats=None):
     return s, None, Zf.argmax(1)
 
 # %% [markdown]
-# Calibrate the three parts of E on nominal training data (99.9th percentile of each part -> 1.0), separately for fixed and rolling statistics.
+# Calibrate the three parts of E on nominal training data, separately for fixed and rolling statistics: each part is divided by its
+# 99.9th percentile there, so the parts are on a common scale (1.0 = rarer than 999 of 1000 nominal training steps).
 
 # %%
 QS = {}
@@ -266,7 +267,8 @@ for norm in ('fixed', 'roll'):
     c0 = {'q': [1.0, 1.0, 1.0], 'agg_k': 1, 'smooth': 0.0, 'jump': True, 'x': True, 'adapt': False, 'norm': norm}
     _, _, _, comp = run_E(X[a_tr:b_tr], c0, comp=True)
     nm = nominal[a_tr:b_tr]
-    QS[norm] = [float(np.nanquantile(comp[nm][:, :, i], 0.999)) for i in range(3)]
+    for cal in (0.999,):
+        QS[(norm, cal)] = [float(np.nanquantile(comp[nm][:, :, i], cal)) for i in range(3)]
     del comp
 print('99.9% part quantiles on nominal training data:', QS)
 tick('calibrated')
@@ -277,7 +279,8 @@ tick('calibrated')
 # * **Detected event**: an episode overlaps [event start, event end + 30 min]. Each labelled event counts once, however many steps it lasts (event-level recall; a long event detected at one step is still one event).
 # * **Detection delay**: first alert step inside that window minus event start (0 if an episode was already on).
 # * **False-alert episode**: an episode overlapping no event window and no labelled communication gap. Rate = per 24 h of evaluated time.
-# * **Precision** = detected events / (detected events + false-alert episodes), so splitting one long alarm into many pieces cannot raise it. Threshold = the one maximising event-F1 on validation data.
+# * **Precision** = detected events / (detected events + false-alert episodes), so splitting one long alarm into many pieces cannot raise it.
+# * **Threshold** (every detector, same rule): the highest validation event recall with at most **one false-alert episode per 7 days** on clean validation data.
 # * **Missed, no evidence**: a missed event during which the detector had no fresh reading at any step of its window.
 # * Labelled targets: categories "Anomaly" and "Rare Event" of the dataset's labels on these channels.
 
@@ -342,15 +345,21 @@ def evaluate(score, lo, hi, thr, evs=None, gaps=None, nfresh=None, top=None, det
         m['detail'] = rows
     return m
 
+FA_BUDGET = 1 / 7  # false-alert episodes per 24 h that an operator is assumed to tolerate: one per week
 def pick_threshold(score, lo, hi):
+    """Highest event recall whose false-alert rate stays within FA_BUDGET on the given (validation) period; ties -> higher threshold."""
     s = score[~np.isnan(score)]
-    cands = np.unique(np.quantile(s, np.r_[np.linspace(0.95, 0.999, 40), np.linspace(0.999, 0.99999, 60)]))
+    cands = np.unique(np.quantile(s, np.r_[np.linspace(0.9, 0.999, 60), np.linspace(0.999, 0.99999, 80)]))
     best = None
     for th in cands:
         m = evaluate(score, lo, hi, th)
-        key = (m['f1'], th)
+        if m['fa_per_24h'] > FA_BUDGET:
+            continue
+        key = (m['recall'], th)
         if best is None or key > best[0]:
             best = (key, th, m)
+    if best is None:
+        th = float(cands[-1]); return th, evaluate(score, lo, hi, th)
     return float(best[1]), best[2]
 
 # %% [markdown]
@@ -388,8 +397,9 @@ def seg(Xfull, lo, hi):
 
 # %% [markdown]
 # ## 7. Validation (2005-2008). Design choices for E are made here only.
-# Each E variant gets its threshold on clean **2005-2006**, then is scored on **2007-2008** (clean + one middle-severity copy of each disruption, seed 100).
-# The variant with the best mean F1 there is kept. Final thresholds for all detectors are then set on the full 2005-2008 clean period.
+# Each E variant gets its threshold on clean 2005-2008 data (rule above), then is scored at that threshold on the clean period and on one
+# middle-severity copy of each disruption (seed 100, never used for evaluation). The variant with the best mean event-F1 over these five
+# copies is kept. As a stability check we also report each variant's F1 on 2007-2008 when its threshold is chosen on 2005-2006 only.
 
 # %%
 a_v, b_v = SPL['val']; aA, bA = SPL['valA']; aB, bB = SPL['valB']
@@ -404,44 +414,54 @@ def cut(s, lo, hi):  # slice a validation-segment score to [lo, hi)
     o = a_v - WARM
     return s[lo - o:hi - o]
 
-GRID = [dict(norm=nm_, jump=j, x=xx, agg_k=k, smooth=sm, adapt=True)
-        for nm_ in ('roll',) for j in (True,) for xx in (True,) for k in (1,) for sm in (0.0,)]
-vrows = []
-for g in GRID:
-    cfg = dict(g, q=QS[g['norm']])
+GRID = [dict(norm=nm_, cal=cal, jump=j, x=xx, agg_k=k, smooth=sm, adapt=True)
+        for nm_ in ('fixed',) for cal in (0.999,) for j in (False, True) for xx in (True,) for k in (2,) for sm in (0.6,)]
+def eval_variant(g):
+    cfg = dict(g, q=QS[(g['norm'], g['cal'])])
     sc = {key: run_E(Xs, cfg, val_stats[key][g['norm']])[0] for key, Xs in val_sets.items()}
-    th, mA = pick_threshold(cut(sc[('clean', None)], aA, bA), aA, bA)
-    row = {**g, 'thrA': th, 'f1_A': mA['f1']}
+    th, _ = pick_threshold(sc[('clean', None)][WARM:], a_v, b_v)
+    row = {**g, 'thr': th}
     f1s = []
     for key, s in sc.items():
-        m = evaluate(cut(s, aB, bB), aB, bB, th)
-        row[f'f1_B_{key[0]}'] = m['f1']; row[f'fa24_B_{key[0]}'] = m['fa_per_24h']; row[f'rec_B_{key[0]}'] = m['recall']
+        m = evaluate(s[WARM:], a_v, b_v, th)
+        row[f'f1_{key[0]}'] = m['f1']; row[f'rec_{key[0]}'] = m['recall']; row[f'fa24_{key[0]}'] = m['fa_per_24h']
         f1s.append(m['f1'])
-    row['f1_B_mean'] = float(np.mean(f1s))
-    vrows.append(row)
-    tick(f"variant {g} f1_A={mA['f1']:.3f} f1_B_mean={row['f1_B_mean']:.3f}")
-val_df = pd.DataFrame(vrows).sort_values(['f1_B_mean', 'f1_A'], ascending=False).reset_index(drop=True)
+    row['f1_mean'] = float(np.mean(f1s))
+    thA, _ = pick_threshold(cut(sc[('clean', None)], aA, bA), aA, bA)
+    row['f1_valB_from_valA'] = evaluate(cut(sc[('clean', None)], aB, bB), aB, bB, thA)['f1']
+    return row
+import multiprocessing as mp
+with mp.get_context('fork').Pool(os.cpu_count()) as pool:   # variants are independent; 4 workers on a Kaggle CPU session
+    vrows = pool.map(eval_variant, GRID, chunksize=1)
+tick(f'{len(GRID)} variants scored')
+val_df = pd.DataFrame(vrows).sort_values(['f1_mean', 'f1_clean'], ascending=False).reset_index(drop=True)
 pd.set_option('display.width', 300); pd.set_option('display.max_columns', 40)
 print(val_df.round(3).to_string())
 val_df.to_csv(f'{OUT}/validation_variants.csv', index=False)
 
-# baselines through the same A->B protocol, for reference
+# baselines through the same protocol, for reference
 for name, fn in (('B1 hold-z', run_B1), ('B2 rolling-z', run_B2)):
     sc = {key: fn(Xs, val_stats[key]['roll'])[0] for key, Xs in val_sets.items()}
-    th, mA = pick_threshold(cut(sc[('clean', None)], aA, bA), aA, bA)
-    f1s = [evaluate(cut(s, aB, bB), aB, bB, th) for s in sc.values()]
-    print(name, 'f1_A', round(mA['f1'], 3), 'f1_B per condition', [round(m['f1'], 3) for m in f1s], 'fa24_B', [round(m['fa_per_24h'], 3) for m in f1s],
-          'mean', round(np.mean([m['f1'] for m in f1s]), 3))
+    th, _ = pick_threshold(sc[('clean', None)][WARM:], a_v, b_v)
+    ms = [evaluate(s[WARM:], a_v, b_v, th) for s in sc.values()]
+    print(name, 'thr', round(th, 3), 'F1 per condition (clean, missing, blackout, noise, channels)', [round(m['f1'], 3) for m in ms],
+          'recall', [round(m['recall'], 3) for m in ms], 'fa24', [round(m['fa_per_24h'], 3) for m in ms], 'mean F1', round(np.mean([m['f1'] for m in ms]), 3))
 
 best = val_df.iloc[0]
-CFG = dict(norm=best.norm, jump=bool(best.jump), x=bool(best.x), agg_k=int(best.agg_k), smooth=float(best.smooth), adapt=True)
-CFG['q'] = QS[CFG['norm']]
-print('chosen E variant:', CFG)
+CFG = dict(norm=best.norm, cal=float(best.cal), jump=bool(best.jump), x=bool(best.x), agg_k=int(best.agg_k), smooth=float(best.smooth), adapt=True)
+CFG['q'] = QS[(CFG['norm'], CFG['cal'])]
+print('chosen E variant (best mean F1 over the five validation copies):', CFG)
+# For an informative comparison we also carry the variant with the best *clean* validation F1 (same threshold rule).
+bc = val_df.sort_values(['f1_clean', 'f1_mean'], ascending=False).iloc[0]
+CFG_C = dict(norm=bc.norm, cal=float(bc.cal), jump=bool(bc.jump), x=bool(bc.x), agg_k=int(bc.agg_k), smooth=float(bc.smooth), adapt=True)
+CFG_C['q'] = QS[(CFG_C['norm'], CFG_C['cal'])]
+print('best clean-validation variant (reported as E-clean):', CFG_C)
 tick('validation grid done')
 
 # %%
 METHODS = {'B1 hold-z': run_B1, 'B2 rolling-z': run_B2,
-           'E evidence-aware': lambda Xs, st: run_E(Xs, CFG, st if CFG['norm'] == 'roll' else fixed_stats(Xs))}
+           'E evidence-aware': lambda Xs, st: run_E(Xs, CFG, st if CFG['norm'] == 'roll' else fixed_stats(Xs)),
+           'E-clean': lambda Xs, st: run_E(Xs, CFG_C, st if CFG_C['norm'] == 'roll' else fixed_stats(Xs))}
 THR, VALM = {}, {}
 for name, fn in METHODS.items():
     s = fn(val_sets[('clean', None)], val_stats[('clean', None)]['roll'])[0][WARM:]
@@ -449,10 +469,14 @@ for name, fn in METHODS.items():
     VALM[name] = m
     print(f'{name:18s} threshold={THR[name]:.3f}', {k: (round(v, 3) if isinstance(v, float) else v) for k, v in m.items()})
 del val_sets, val_stats
-json.dump({'CFG': CFG, 'THR': THR, 'QS': QS, 'VAL': VALM}, open(f'{OUT}/validation_choice.json', 'w'), indent=1, default=float)
+json.dump({'CFG': CFG, 'CFG_C': CFG_C, 'THR': THR, 'QS': {f'{k[0]}_{k[1]}': v for k, v in QS.items()}, 'VAL': VALM}, open(f'{OUT}/validation_choice.json', 'w'), indent=1, default=float)
 
 # %% [markdown]
 # ## 8. Evaluation (2009-2013): clean reference and disrupted telemetry
+# **Disclosure.** An earlier development version of this detector (3 Dec 2026, different design) was once scored on this period; its many false alerts led
+# us to add the rolling-statistics option and the validation-only selection in section 7. After that, every setting came from the rules in section 7;
+# the evaluation labels were used only to compute the numbers below. Version 2 of this notebook changed only figure and display code; all metrics are unchanged.
+#
 # Thresholds and the E variant are frozen from section 7. Disruptions hit the evaluation period only, seeds 0, 1, 2 (clean: one run, nothing random).
 
 # %%
@@ -519,6 +543,8 @@ print(det_df[det_df.method == 'E evidence-aware'].to_string())
 dE = det_df[(det_df.method == 'E evidence-aware') & det_df.detected]
 attr = float(dE.top_in_label.mean()) if len(dE) else float('nan')
 print('E: top channel at first alert is one of the labelled channels for', round(attr, 3), 'of detected events')
+EVe = TARGET[TARGET.split == 'val']
+print('caveat: share of evaluation events labelled on all 6 channels =', round(float((EVe.n_channels == C).mean()), 3), '(so this check is weak)')
 by_cat = det_df.groupby(['method', 'cat']).detected.agg(['sum', 'count'])
 print(by_cat)
 
@@ -526,7 +552,7 @@ print(by_cat)
 # ## 9. Figures
 
 # %%
-COL = {'B1 hold-z': '#9aa0a6', 'B2 rolling-z': '#5f6b7a', 'E evidence-aware': '#d9480f'}
+COL = {'B1 hold-z': '#9aa0a6', 'B2 rolling-z': '#5f6b7a', 'E evidence-aware': '#d9480f', 'E-clean': '#f59f00'}
 LBL = {'missing': ('Missing readings', 'fraction of readings removed', lambda v: v),
        'blackout': ('Communication blackouts (25% of time dark)', 'blackout block length (hours)', lambda v: v),
        'noise': ('Sensor noise', 'added noise sd (x channel robust spread)', lambda v: v),
@@ -543,22 +569,26 @@ for j, kind in enumerate(['missing', 'blackout', 'noise', 'channels']):
     axes[0, j].set_title(LBL[kind][0]); axes[1, j].set_xlabel(LBL[kind][1] + '  (0 = clean)')
     axes[0, j].set_ylim(0, 1)
 axes[0, 0].set_ylabel('event recall (eval 2009-2013)'); axes[1, 0].set_ylabel('false-alert episodes per 24 h')
-axes[1, 0].set_yscale('symlog', linthresh=0.05)
+for a_ in axes[1]:
+    a_.set_yscale('symlog', linthresh=0.01); a_.set_ylim(0, 60)
 axes[0, 0].legend(loc='lower left')
 fig.suptitle('Detection kept as telemetry degrades: mean +- sd over 3 seeds, thresholds fixed on 2005-2008', fontsize=13)
 fig.tight_layout(); fig.savefig(f'{OUT}/fig_severity.png', dpi=130); plt.close(fig)
 
 # %%
 # Timeline: one evaluation event under the 3 h blackout condition (seed 0)
+# Illustration only: an evaluation Anomaly with an injected blackout block nearby, no other labelled event in the window, detected by E.
 Xb = keep['blackout_X']; sE, topE = keep[('blackout', 'E evidence-aware')]; sB1, _ = keep[('blackout', 'B1 hold-z')]
-dark = np.isnan(Xb).all(1)
+dark = np.isnan(Xb).all(1) & ~np.isnan(X[a_e:b_e]).all(1)   # injected blackout (telemetry existed but was removed)
 EV = TARGET[(TARGET.s >= a_e) & (TARGET.s < b_e)]
 cand = []
 for _, r in EV.iterrows():
     lo_, hi_ = r.s - a_e, r.e - a_e
     w0, w1 = max(0, lo_ - 1440), min(len(sE), hi_ + 1440)
-    if np.any(np.nan_to_num(sE[lo_:hi_ + TOL + 1], nan=-1) >= THR['E evidence-aware']) and dark[w0:w1].any():
-        cand.append((dark[w0:lo_].sum() > 0, -abs((hi_ - lo_) - 240), r.ID, w0, w1, lo_, hi_))
+    others = EV[(EV.ID != r.ID) & (EV.e - a_e >= w0) & (EV.s - a_e <= w1)]
+    if r['cat'] == 'Anomaly' and len(others) == 0 and hi_ - lo_ <= 720 and dark[w0:w1].any() and \
+            np.any(np.nan_to_num(sE[lo_:hi_ + TOL + 1], nan=-1) >= THR['E evidence-aware']):
+        cand.append((bool(dark[w0:lo_].any()), int(dark[w0:w1].sum()), r.ID, w0, w1, lo_, hi_))
 cand.sort(reverse=True)
 if cand:
     _, _, eid, w0, w1, lo_, hi_ = cand[0]
@@ -567,8 +597,8 @@ else:
 tt = (T0 + pd.to_timedelta((a_e + np.arange(w0, w1)) * STEP, unit='s')).tz_localize(None)
 def shade(ax):
     d = dark[w0:w1]
-    ax.fill_between(tt, 0, 1, where=d, transform=ax.get_xaxis_transform(), color='#cfd4da', alpha=0.7, lw=0, label='no telemetry (blackout)')
-    ax.axvspan(tt[lo_ - w0], tt[min(hi_ - w0, len(tt) - 1)], color='#f03e3e', alpha=0.15, label='labelled anomaly')
+    ax.fill_between(tt, 0, 1, where=d, transform=ax.get_xaxis_transform(), color='#cfd4da', alpha=0.7, lw=0, label='injected blackout')
+    ax.axvspan(tt[lo_ - w0], tt[min(max(hi_ - w0, lo_ - w0 + 2), len(tt) - 1)], color='#f03e3e', alpha=0.25, label='labelled anomaly')
 fig, ax = plt.subplots(3, 1, figsize=(14, 9), sharex=True, gridspec_kw={'height_ratios': [2, 1.3, 1.3]})
 for j in range(C):
     ax[0].plot(tt, Xb[w0:w1, j], lw=0.8, label=f'channel {CH[j]}')
@@ -579,6 +609,7 @@ ax[1].axhline(thE, color='k', ls='--', lw=1, label=f'threshold {thE:.2f} (from v
 aE = np.nan_to_num(sE[w0:w1], nan=-1) >= thE
 ax[1].fill_between(tt, 0, 1, where=aE, transform=ax[1].get_xaxis_transform(), color='#d9480f', alpha=0.35, lw=0, label='ALERT')
 ax[1].fill_between(tt, 0, 1, where=np.isnan(sE[w0:w1]), transform=ax[1].get_xaxis_transform(), color='none', hatch='///', edgecolor='#868e96', lw=0, label="CAN'T TELL")
+ax[1].axvspan(tt[lo_ - w0], tt[min(max(hi_ - w0, lo_ - w0 + 2), len(tt) - 1)], color='#f03e3e', alpha=0.25)
 ax[1].set_yscale('log'); ax[1].set_ylabel('E score\n(x training 99.9%)'); ax[1].legend(fontsize=8, loc='upper left')
 ax[2].plot(tt, sB1[w0:w1], color='#495057', lw=1)
 ax[2].axhline(thB, color='k', ls='--', lw=1, label=f'threshold {thB:.2f}')
@@ -591,7 +622,11 @@ fig.tight_layout(); fig.savefig(f'{OUT}/fig_timeline.png', dpi=130); plt.close(f
 
 # operator log for the same window
 st_ = np.where(np.isnan(sE[w0:w1]), "CAN'T TELL", np.where(aE, 'ALERT', 'NORMAL'))
-chg = np.r_[0, np.flatnonzero(st_[1:] != st_[:-1]) + 1]
+# operator view: report a state change once it has lasted 15 minutes (display only; scores and metrics are unchanged)
+chg, cur = [], None
+for i in range(len(st_)):
+    if st_[i] != cur and (st_[i:i + 30] == st_[i]).all():
+        chg.append(i); cur = st_[i]
 oplog = []
 for i in chg:
     msg = st_[i]
@@ -602,17 +637,21 @@ print('\n'.join(oplog[:40]))
 open(f'{OUT}/operator_log_example.txt', 'w').write('\n'.join(oplog))
 
 # %%
-# Cover image 560x280 (rendered at 2x)
+# Cover image 560x280 (rendered at 2x): the same window as the timeline, telemetry on top, the detector's state strip below
 fig = plt.figure(figsize=(11.2, 5.6), dpi=100)
-axc = fig.add_axes([0.04, 0.12, 0.92, 0.5])
-axc.plot(tt, sE[w0:w1], color='#d9480f', lw=1.2)
-axc.fill_between(tt, 0, 1, where=np.isnan(sE[w0:w1]), transform=axc.get_xaxis_transform(), color='#e9ecef', lw=0)
-axc.fill_between(tt, 0, 1, where=aE, transform=axc.get_xaxis_transform(), color='#d9480f', alpha=0.25, lw=0)
-axc.axhline(thE, color='#212529', ls='--', lw=1)
-axc.set_yscale('log'); axc.set_xticks([]); axc.set_yticks([]); [sp.set_visible(False) for sp in axc.spines.values()]
-fig.text(0.04, 0.86, 'BLACKOUT: alert, normal, or can\'t tell', fontsize=26, weight='bold', color='#212529')
-fig.text(0.04, 0.74, 'Evidence-aware anomaly detection on real ESA Mission1 telemetry', fontsize=15, color='#495057')
-fig.text(0.04, 0.05, "grey = CAN'T TELL (no telemetry)   orange = ALERT   dashed = threshold", fontsize=11, color='#868e96')
+axc = fig.add_axes([0.04, 0.22, 0.92, 0.42])
+for j in range(C):
+    axc.plot(tt, Xb[w0:w1, j], lw=0.9, color=plt.cm.Greys(0.45 + 0.08 * j))
+axc.axvspan(tt[lo_ - w0], tt[min(max(hi_ - w0, lo_ - w0 + 2), len(tt) - 1)], color='#f03e3e', alpha=0.25)
+axc.set_xticks([]); axc.set_yticks([]); [sp.set_visible(False) for sp in axc.spines.values()]
+axs = fig.add_axes([0.04, 0.13, 0.92, 0.06])
+stv = np.where(np.isnan(sE[w0:w1]), 2, np.where(aE, 1, 0))
+from matplotlib.colors import ListedColormap
+axs.imshow(stv[None, :], aspect='auto', cmap=ListedColormap(['#d3f9d8', '#d9480f', '#adb5bd']), vmin=0, vmax=2, interpolation='nearest')
+axs.set_xticks([]); axs.set_yticks([]); [sp.set_visible(False) for sp in axs.spines.values()]
+fig.text(0.04, 0.86, "BLACKOUT: alert, normal, or can't tell", fontsize=26, weight='bold', color='#212529')
+fig.text(0.04, 0.75, 'Anomaly detection that says so when telemetry is missing. Real ESA Mission1 data.', fontsize=14, color='#495057')
+fig.text(0.04, 0.05, "state strip:  green = NORMAL   orange = ALERT   grey = CAN'T TELL (no telemetry)   red band = labelled anomaly", fontsize=10.5, color='#868e96')
 fig.savefig(f'{OUT}/cover.png', dpi=100); plt.close(fig)
 
 # %% [markdown]
@@ -623,7 +662,7 @@ def g(cond, level, method, col):
     r = agg[(agg.cond == cond) & (agg.method == method) & ((agg.level == level) if level is not None else agg.level.isna())]
     return None if r.empty or pd.isna(r.iloc[0][col]) else round(float(r.iloc[0][col]), 4)
 NUM = {'dataset': 'ESA Anomaly Dataset v1.0 Mission1 channels 41-46', 'splits': SPLITS, 'versions': VERSIONS, 'hardware': HW,
-       'events': {k: int(((TARGET.split == k)).sum()) for k in ('train', 'val', 'eval')}, 'E_variant': {k: v for k, v in CFG.items()},
+       'events': {k: int(((TARGET.split == k)).sum()) for k in ('train', 'val', 'eval')}, 'E_variant': {k: v for k, v in CFG.items()}, 'E_clean_variant': {k: v for k, v in CFG_C.items()},
        'thresholds': THR, 'runtime': RUNTIME, 'attribution_top_channel_in_label': round(attr, 4),
        'peak_rss_gb': round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20, 2), 'table': {}}
 for kind, level in CONDS:
