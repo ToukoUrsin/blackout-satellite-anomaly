@@ -26,7 +26,7 @@ Full tables (12 disruption settings x 3 seeds, B2 rolling baseline, precision, F
 
 ## Reproduce
 
-1. Open the notebook on Kaggle, attach the dataset above (already attached in the public version), Run All. CPU only, about 35 min, ~3.2 GB RAM, no internet, credentials or paid API.
+1. Open the notebook on Kaggle, attach the dataset above (already attached in the public version), Run All. CPU only, about 35 min, ~3.3 GB RAM (main process), no internet, credentials or paid API.
 2. Or locally: `src/blackout.py` is the same code as a `# %%` script; `python tools/py2nb.py src/blackout.py out.ipynb` rebuilds the notebook. It expects the dataset under `/kaggle/input/esa-anomaly-dataset`.
 
 Seeds: evaluation 0, 1, 2; validation disruptions 100. Versions are printed in the notebook (Python 3.13, numpy 2.1, pandas 2.3, numba 0.61, matplotlib 3.10).
