@@ -27,48 +27,48 @@ Applied to the evaluation period only, independent of labels (unchanged), seeds 
 ## Results
 Clean evaluation, 45 events:
 
-| Detector (clean 2009-2013) | Recall | Recall, alarm starts in window | Precision | F1 | False alerts / 24 h | Delay median / mean (min) | Missed |
+|Detector (clean 2009-2013)|Recall|Recall, alarm starts in window|Precision|F1|False alerts / 24 h|Delay median / mean (min)|Missed|
 |---|---|---|---|---|---|---|---|
-| B1 z-score, last value held | 0.60 | 0.56 | 0.01 | 0.02 | 1.67 | 0 / 21 | 18 |
-| B2 rolling 7-day z-score | 0.36 | 0.36 | 1.00 | 0.52 | 0.000 | 0 / 0 | 29 |
-| **E evidence-aware (pre-declared)** | 0.49 | 0.47 | 0.43 | 0.46 | 0.016 | 0 / 17 | 23 |
-| E-clean (best on clean validation) | 0.64 | 0.62 | 0.88 | 0.74 | 0.002 | 0 / 11 | 16 |
-| E without noise scaling (ablation) | 0.49 | 0.47 | 1.00 | 0.66 | 0.000 | 0 / 44 | 23 |
+|B1 z-score, last value held|0.60|0.56|0.01|0.02|1.67|0 / 21|18|
+|B2 rolling 7-day z-score|0.36|0.36|1.00|0.52|0.000|0 / 0|29|
+|**E evidence-aware (pre-declared)**|0.49|0.47|0.43|0.46|0.016|0 / 17|23|
+|E-clean (best on clean validation)|0.64|0.62|0.88|0.74|0.002|0 / 11|16|
+|E without noise scaling (ablation)|0.49|0.47|1.00|0.66|0.000|0 / 44|23|
 
 Disrupted, mean±sd over 3 seeds (B2 raised 0 false alerts in every condition):
 
-| Condition | B1 recall | B1 FA/24h | B2 recall | E recall (% of clean) | E FA/24h | E-clean recall (% of clean) | E-clean FA/24h |
+|Condition|B1 recall|B1 FA/24h|B2 recall|E recall (% of clean)|E FA/24h|E-clean recall (% of clean)|E-clean FA/24h|
 |---|---|---|---|---|---|---|---|
-| missing 20% | 0.60 | 1.35±0.008 | 0.36 | 0.49 (100%) | 0.072±0.004 | 0.63±0.03 (98%) | 0.006±0.000 |
-| missing 50% | 0.55±0.03 | 0.87±0.012 | 0.35±0.01 | 0.51±0.04 (105%) | 0.28±0.026 | 0.54±0.06 (84%) | 0.040±0.006 |
-| missing 80% | 0.44±0.06 | 0.36±0.015 | 0.24±0.07 | 0.32±0.05 (65%) | 0.35±0.012 | 0.30±0.05 (47%) | 0.081±0.007 |
-| blackouts 0.5 h | 0.46±0.05 | 1.25±0.004 | 0.26±0.05 | 0.40±0.04 (82%) | 0.072±0.005 | 0.52±0.07 (80%) | 0.015±0.002 |
-| blackouts 3 h | 0.51±0.02 | 1.26±0.005 | 0.30±0.01 | 0.41±0.01 (85%) | 0.020±0.002 | 0.54±0.03 (84%) | 0.005±0.001 |
-| blackouts 12 h | 0.45±0.03 | 1.26±0.016 | 0.26±0.01 | 0.39±0.01 (79%) | 0.015±0.001 | 0.48±0.05 (75%) | 0.002±0.001 |
-| noise 0.25×spread | 0.70±0.03 | 7.30±0.027 | 0.36 | 0.43±0.01 (88%) | 0.000 | 0.46±0.01 (71%) | 0.000 |
-| noise 0.5×spread | 0.93±0.02 | 31.0±0.16 | 0.36 | 0.39±0.01 (80%) | 0.000 | 0.39±0.01 (61%) | 0.000 |
-| noise 1×spread | 1.00 | 12.3±0.016 | 0.36 | 0.38 (77%) | 0.000 | 0.38 (59%) | 0.001±0.000 |
-| 1 of 6 channels lost | 0.58±0.02 | 1.25±0.40 | 0.36 | 0.49 (100%) | 0.011±0.005 | 0.57±0.01 (89%) | 0.001 |
-| 3 of 6 channels lost | 0.58 | 1.05±0.038 | 0.36 | 0.47±0.01 (97%) | 0.007±0.006 | 0.50±0.03 (77%) | 0.000±0.000 |
-| 5 of 6 channels lost | 0.50±0.01 | 0.090±0.098 | 0.30±0.08 | 0.50±0.05 (102%) | 0.17±0.27 | 0.50±0.03 (78%) | 0.027±0.042 |
+|missing 20%|0.60|1.35±0.008|0.36|0.49 (100%)|0.072±0.004|0.63±0.03 (98%)|0.006±0.000|
+|missing 50%|0.55±0.03|0.87±0.012|0.35±0.01|0.51±0.04 (105%)|0.28±0.026|0.54±0.06 (84%)|0.040±0.006|
+|missing 80%|0.44±0.06|0.36±0.015|0.24±0.07|0.32±0.05 (65%)|0.35±0.012|0.30±0.05 (47%)|0.081±0.007|
+|blackouts 0.5 h|0.46±0.05|1.25±0.004|0.26±0.05|0.40±0.04 (82%)|0.072±0.005|0.52±0.07 (80%)|0.015±0.002|
+|blackouts 3 h|0.51±0.02|1.26±0.005|0.30±0.01|0.41±0.01 (85%)|0.020±0.002|0.54±0.03 (84%)|0.005±0.001|
+|blackouts 12 h|0.45±0.03|1.26±0.016|0.26±0.01|0.39±0.01 (79%)|0.015±0.001|0.48±0.05 (75%)|0.002±0.001|
+|noise 0.25×spread|0.70±0.03|7.30±0.027|0.36|0.43±0.01 (88%)|0.000|0.46±0.01 (71%)|0.000|
+|noise 0.5×spread|0.93±0.02|31.0±0.16|0.36|0.39±0.01 (80%)|0.000|0.39±0.01 (61%)|0.000|
+|noise 1×spread|1.00|12.3±0.016|0.36|0.38 (77%)|0.000|0.38 (59%)|0.001±0.000|
+|1 of 6 channels lost|0.58±0.02|1.25±0.40|0.36|0.49 (100%)|0.011±0.005|0.57±0.01 (89%)|0.001|
+|3 of 6 channels lost|0.58|1.05±0.038|0.36|0.47±0.01 (97%)|0.007±0.006|0.50±0.03 (77%)|0.000±0.000|
+|5 of 6 channels lost|0.50±0.01|0.090±0.098|0.30±0.08|0.50±0.05 (102%)|0.17±0.27|0.50±0.03 (78%)|0.027±0.042|
 
 E per condition (others: results_summary.csv):
 
-| Condition | E precision | E delay median / mean (min) | E missed (no evidence) | Coverage | E CAN'T TELL |
+|Condition|E precision|E delay median / mean (min)|E missed (no evidence)|Coverage|E CAN'T TELL|
 |---|---|---|---|---|---|
-| clean | 0.43 | 0 / 17 | 23.0 (0.0) | 99% | 0% |
-| missing 20% | 0.14 | 0 / 11 | 23.0 (0.0) | 79% | 0% |
-| missing 50% | 0.04 | 0 / 108 | 22.0 (0.0) | 49% | 0% |
-| missing 80% | 0.02 | 2 / 134 | 30.7 (0.0) | 20% | 0% |
-| blackouts 0.5 h | 0.12 | 0 / 46 | 27.0 (0.0) | 74% | 21% |
-| blackouts 3 h | 0.33 | 0 / 23 | 26.3 (5.7) | 74% | 24% |
-| blackouts 12 h | 0.38 | 0 / 58 | 27.7 (8.7) | 74% | 25% |
-| noise 0.25×spread | 1.00 | 0 / 210 | 25.7 (0.0) | 99% | 0% |
-| noise 0.5×spread | 1.00 | 0 / 3 | 27.3 (0.0) | 99% | 0% |
-| noise 1×spread | 1.00 | 0 / 0 | 28.0 (0.0) | 99% | 0% |
-| 1 of 6 channels lost | 0.55 | 0 / 23 | 23.0 (0.0) | 82% | 0% |
-| 3 of 6 channels lost | 0.69 | 0 / 79 | 23.7 (0.0) | 49% | 0% |
-| 5 of 6 channels lost | 0.42 | 0 / 103 | 22.7 (0.0) | 16% | 0% |
+|clean|0.43|0 / 17|23.0 (0.0)|99%|0%|
+|missing 20%|0.14|0 / 11|23.0 (0.0)|79%|0%|
+|missing 50%|0.04|0 / 108|22.0 (0.0)|49%|0%|
+|missing 80%|0.02|2 / 134|30.7 (0.0)|20%|0%|
+|blackouts 0.5 h|0.12|0 / 46|27.0 (0.0)|74%|21%|
+|blackouts 3 h|0.33|0 / 23|26.3 (5.7)|74%|24%|
+|blackouts 12 h|0.38|0 / 58|27.7 (8.7)|74%|25%|
+|noise 0.25×spread|1.00|0 / 210|25.7 (0.0)|99%|0%|
+|noise 0.5×spread|1.00|0 / 3|27.3 (0.0)|99%|0%|
+|noise 1×spread|1.00|0 / 0|28.0 (0.0)|99%|0%|
+|1 of 6 channels lost|0.55|0 / 23|23.0 (0.0)|82%|0%|
+|3 of 6 channels lost|0.69|0 / 79|23.7 (0.0)|49%|0%|
+|5 of 6 channels lost|0.42|0 / 103|22.7 (0.0)|16%|0%|
 
 - B1's recall rises under noise only because it alarms constantly. B2 never false-alarms but stays at recall 0.36.
 - **Blackouts:** 5.7 (3 h) and 8.7 (12 h) events lie entirely inside missing telemetry; no detector can see them.
