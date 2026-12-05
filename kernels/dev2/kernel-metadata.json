@@ -1,0 +1,17 @@
+{
+ "id": "toukoursin/blackout-dev2",
+ "title": "blackout dev2",
+ "code_file": "blackout_dev2.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": true,
+ "enable_gpu": false,
+ "enable_tpu": false,
+ "enable_internet": false,
+ "competition_sources": [],
+ "dataset_sources": [
+  "sammahoney/esa-anomaly-dataset"
+ ],
+ "kernel_sources": [],
+ "model_sources": []
+}

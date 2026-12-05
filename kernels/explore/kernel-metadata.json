@@ -1,0 +1,17 @@
+{
+ "id": "toukoursin/blackout-explore",
+ "title": "blackout explore",
+ "code_file": "explore.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": true,
+ "enable_gpu": false,
+ "enable_tpu": false,
+ "enable_internet": false,
+ "competition_sources": [],
+ "dataset_sources": [
+  "sammahoney/esa-anomaly-dataset"
+ ],
+ "kernel_sources": [],
+ "model_sources": []
+}
