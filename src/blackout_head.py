@@ -58,6 +58,7 @@ for j, c in enumerate(CH):
     n_raw[c] = int(ok.sum())
     del df
 print('grid steps', N, 'raw readings', n_raw, 'coverage per channel', np.round((~np.isnan(X)).mean(0), 4))
+RAW_COV = float((~np.isnan(X)).mean())
 tick('data loaded')
 
 # %%
@@ -314,11 +315,11 @@ def evaluate(score, lo, hi, thr, evs=None, gaps=None, nfresh=None, top=None, det
     E = evs[(evs.s >= lo) & (evs.s < hi)]
     win = np.stack([E.s.values, np.minimum(E.e.values + TOL, hi - 1)], 1).astype(np.int64) if len(E) else np.zeros((0, 2), np.int64)
     gw = gaps[(gaps.s < hi) & (gaps.e >= lo)][['s', 'e']].values
-    det = np.zeros(len(win), bool); delays = []; noev = np.zeros(len(win), bool); first = np.full(len(win), -1)
+    det = np.zeros(len(win), bool); onset = np.zeros(len(win), bool); delays = []; noev = np.zeros(len(win), bool); first = np.full(len(win), -1)
     for i, (ws, we) in enumerate(win):
         j = np.searchsorted(ep[:, 1], ws, 'left') if len(ep) else 0
         if j < len(ep) and ep[j, 0] <= we:
-            det[i] = True; delays.append(max(0, int(ep[j, 0]) - int(ws)) * STEP / 60.0); first[i] = max(ep[j, 0], ws)
+            det[i] = True; onset[i] = ep[j, 0] >= ws; delays.append(max(0, int(ep[j, 0]) - int(ws)) * STEP / 60.0); first[i] = max(ep[j, 0], ws)
         elif nfresh is not None and nfresh[ws - lo:we - lo + 1].max() == 0:
             noev[i] = True
     cw = _cover(win, lo, hi); cg = _cover(gw, lo, hi)
@@ -332,14 +333,14 @@ def evaluate(score, lo, hi, thr, evs=None, gaps=None, nfresh=None, top=None, det
     prec = float(det.sum() / (det.sum() + fa)) if det.sum() + fa > 0 else 0.0
     f1 = 2 * prec * rec / (prec + rec) if prec + rec > 0 else 0.0
     m = {'events': int(len(det)), 'detected': int(det.sum()), 'missed': int((~det).sum()), 'missed_no_evidence': int(noev.sum()),
-         'recall': rec, 'precision': prec, 'f1': f1, 'false_alerts': fa, 'fa_per_24h': fa / days, 'episodes': n_ep,
+         'recall': rec, 'recall_onset': float(onset.mean()) if len(onset) else 0.0, 'precision': prec, 'f1': f1, 'false_alerts': fa, 'fa_per_24h': fa / days, 'episodes': n_ep,
          'delay_median_min': float(np.median(delays)) if delays else np.nan, 'delay_mean_min': float(np.mean(delays)) if delays else np.nan}
     if detail:
         rows = []
         for i, (_, r) in enumerate(E.iterrows()):
             tc = CH[int(top[first[i] - lo])] if (top is not None and det[i] and top[first[i] - lo] >= 0) else None
             rows.append({'ID': r['ID'], 'cat': r['cat'], 'start': str(r.start)[:16], 'hours': round((r.e - r.s) * STEP / 3600, 2),
-                         'label_channels': r['chans'], 'detected': bool(det[i]),
+                         'label_channels': r['chans'], 'detected': bool(det[i]), 'alarm_started_in_window': bool(onset[i]),
                          'delay_min': round(max(0, int(first[i]) - int(win[i, 0])) * STEP / 60, 1) if det[i] else None,
                          'top_channel': tc, 'top_in_label': (tc in r['chans']) if tc is not None else None, 'no_evidence': bool(noev[i])})
         m['detail'] = rows
@@ -386,7 +387,12 @@ def disrupt(Xe, kind, level, seed):
     elif kind == 'noise':
         Y = Y + (rng.normal(0, 1, Y.shape) * (level * MAD)).astype(np.float32)
     elif kind == 'channels':
-        drop = rng.choice(C, int(level), replace=False)
+        if seed in SEEDS:   # evaluation: a different channel subset for each seed
+            from itertools import combinations
+            combos = list(combinations(range(C), int(level)))
+            drop = np.array(combos[np.random.default_rng(int(level)).permutation(len(combos))[SEEDS.index(seed) % len(combos)]])
+        else:               # validation (seed 100): random subset
+            drop = rng.choice(C, int(level), replace=False)
         Y[:, drop] = np.nan
         info['dropped'] = [CH[i] for i in sorted(drop)]
     return Y, info
@@ -459,9 +465,13 @@ print('best clean-validation variant (reported as E-clean):', CFG_C)
 tick('validation grid done')
 
 # %%
+CFG_NA = {**CFG, 'adapt': False}
 METHODS = {'B1 hold-z': run_B1, 'B2 rolling-z': run_B2,
            'E evidence-aware': lambda Xs, st: run_E(Xs, CFG, st if CFG['norm'] == 'roll' else fixed_stats(Xs)),
-           'E-clean': lambda Xs, st: run_E(Xs, CFG_C, st if CFG_C['norm'] == 'roll' else fixed_stats(Xs))}
+           'E-clean': lambda Xs, st: run_E(Xs, CFG_C, st if CFG_C['norm'] == 'roll' else fixed_stats(Xs)),
+           # ablation, reported only (not a candidate): E with the noise scaling switched off, threshold by the same validation rule
+           'E no noise scaling': lambda Xs, st: run_E(Xs, CFG_NA, st if CFG_NA['norm'] == 'roll' else fixed_stats(Xs))}
+ROLL_USERS = {'B2 rolling-z'} | {n for n, c_ in (('E evidence-aware', CFG), ('E-clean', CFG_C), ('E no noise scaling', CFG_NA)) if c_['norm'] == 'roll'}
 THR, VALM = {}, {}
 for name, fn in METHODS.items():
     s = fn(val_sets[('clean', None)], val_stats[('clean', None)]['roll'])[0][WARM:]

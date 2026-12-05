@@ -1,0 +1,126 @@
+{
+ "CFG": {
+  "norm": "fixed",
+  "cal": 0.999,
+  "jump": false,
+  "x": false,
+  "agg_k": 2,
+  "smooth": 0.6,
+  "adapt": true,
+  "q": [
+   2.023798704147339,
+   5.3901472091674805,
+   3.3375370502471924
+  ]
+ },
+ "CFG_C": {
+  "norm": "fixed",
+  "cal": 0.999,
+  "jump": true,
+  "x": true,
+  "agg_k": 2,
+  "smooth": 0.6,
+  "adapt": true,
+  "q": [
+   2.023798704147339,
+   5.3901472091674805,
+   3.3375370502471924
+  ]
+ },
+ "THR": {
+  "B1 hold-z": 2.922616819334205,
+  "B2 rolling-z": 18.360316982662898,
+  "E evidence-aware": 1.1061013898694034,
+  "E-clean": 1.172943110773584,
+  "E no noise scaling": 1.278630421546608
+ },
+ "QS": {
+  "fixed_0.999": [
+   2.023798704147339,
+   5.3901472091674805,
+   3.3375370502471924
+  ],
+  "roll_0.999": [
+   2.987152576446533,
+   5.3901472091674805,
+   3.346874713897705
+  ]
+ },
+ "VAL": {
+  "B1 hold-z": {
+   "events": 35,
+   "detected": 22,
+   "missed": 13,
+   "missed_no_evidence": 0,
+   "recall": 0.6285714285714286,
+   "recall_onset": 0.6285714285714286,
+   "precision": 0.5238095238095238,
+   "f1": 0.5714285714285715,
+   "false_alerts": 20,
+   "fa_per_24h": 0.013689253935660506,
+   "episodes": 90,
+   "delay_median_min": 0.0,
+   "delay_mean_min": 38.61363636363637
+  },
+  "B2 rolling-z": {
+   "events": 35,
+   "detected": 14,
+   "missed": 21,
+   "missed_no_evidence": 0,
+   "recall": 0.4,
+   "recall_onset": 0.4,
+   "precision": 1.0,
+   "f1": 0.5714285714285715,
+   "false_alerts": 0,
+   "fa_per_24h": 0.0,
+   "episodes": 49,
+   "delay_median_min": 0.0,
+   "delay_mean_min": 8.75
+  },
+  "E evidence-aware": {
+   "events": 35,
+   "detected": 20,
+   "missed": 15,
+   "missed_no_evidence": 0,
+   "recall": 0.5714285714285714,
+   "recall_onset": 0.5714285714285714,
+   "precision": 1.0,
+   "f1": 0.7272727272727273,
+   "false_alerts": 0,
+   "fa_per_24h": 0.0,
+   "episodes": 68,
+   "delay_median_min": 0.0,
+   "delay_mean_min": 48.25
+  },
+  "E-clean": {
+   "events": 35,
+   "detected": 28,
+   "missed": 7,
+   "missed_no_evidence": 0,
+   "recall": 0.8,
+   "recall_onset": 0.7714285714285715,
+   "precision": 0.8,
+   "f1": 0.8000000000000002,
+   "false_alerts": 7,
+   "fa_per_24h": 0.004791238877481177,
+   "episodes": 95,
+   "delay_median_min": 1.0,
+   "delay_mean_min": 62.607142857142854
+  },
+  "E no noise scaling": {
+   "events": 35,
+   "detected": 18,
+   "missed": 17,
+   "missed_no_evidence": 0,
+   "recall": 0.5142857142857142,
+   "recall_onset": 0.5142857142857142,
+   "precision": 1.0,
+   "f1": 0.6792452830188679,
+   "false_alerts": 0,
+   "fa_per_24h": 0.0,
+   "episodes": 55,
+   "delay_median_min": 0.0,
+   "delay_mean_min": 53.75
+  }
+ }
+}

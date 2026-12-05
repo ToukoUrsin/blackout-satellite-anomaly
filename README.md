@@ -12,8 +12,10 @@ A causal anomaly detector for real ESA spacecraft telemetry that answers **ALERT
 | B1 z-score, last value held (baseline) | 0.60 | 1.67 | 24% | 31 |
 | E evidence-aware (validation-selected) | 0.49 | 0.016 | 0% (CAN'T TELL instead) | 0 |
 | E-clean (best on clean validation) | 0.64 | 0.002 | 0% (CAN'T TELL instead) | 0 |
+| E without noise scaling (ablation) | 0.49 | 0.000 | 0% (CAN'T TELL instead) | 0.006 |
+| B2 rolling 7-day z-score | 0.36 | 0.000 | 24% | 0 |
 
-Full tables (12 disruption settings x 3 seeds, B2 rolling baseline, precision, F1, delay, coverage, values relative to clean) are in the notebook output `results_summary.csv`. Weak spots, reported in the notebook: 50% missing readings raises E's false alerts to 0.28/day; with 5 of 6 channels lost E gives 4.3 +- 5.4/day.
+Full tables (12 disruption settings x 3 seeds, B2 rolling baseline, precision, F1, delay, coverage, values relative to clean) are in the notebook output `results_summary.csv`. Honest negatives: E's clean F1 (0.46) is below the B2 baseline (0.52); its noise scaling causes most of its clean false alerts and its false alerts under missing readings (0.28/day at 50% missing; 0.001/day without the scaling), and only pays off at the strongest noise level (without it: 5.1 false alerts/day at sd 1 x spread). The writeup ([WRITEUP.md](WRITEUP.md)) has all tables.
 
 ## How it works
 
@@ -24,7 +26,7 @@ Full tables (12 disruption settings x 3 seeds, B2 rolling baseline, precision, F
 
 ## Reproduce
 
-1. Open the notebook on Kaggle, attach the dataset above (already attached in the public version), Run All. CPU only, about 30 min, ~3.2 GB RAM, no internet, credentials or paid API.
+1. Open the notebook on Kaggle, attach the dataset above (already attached in the public version), Run All. CPU only, about 35 min, ~3.2 GB RAM, no internet, credentials or paid API.
 2. Or locally: `src/blackout.py` is the same code as a `# %%` script; `python tools/py2nb.py src/blackout.py out.ipynb` rebuilds the notebook. It expects the dataset under `/kaggle/input/esa-anomaly-dataset`.
 
 Seeds: evaluation 0, 1, 2; validation disruptions 100. Versions are printed in the notebook (Python 3.13, numpy 2.1, pandas 2.3, numba 0.61, matplotlib 3.10).

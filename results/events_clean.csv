@@ -1,0 +1,226 @@
+method,ID,cat,start,hours,label_channels,detected,alarm_started_in_window,delay_min,top_channel,top_in_label,no_evidence
+B1 hold-z,id_132,Anomaly,2009-01-23 19:26,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+B1 hold-z,id_33,Rare Event,2009-03-08 10:32,3.32,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B1 hold-z,id_133,Rare Event,2009-03-13 03:10,0.4,"[41, 42, 43, 44, 45, 46]",True,True,0.0,42.0,True,False
+B1 hold-z,id_134,Anomaly,2009-05-25 13:15,680.98,"[41, 42, 43, 44, 45, 46]",True,True,0.0,41.0,True,False
+B1 hold-z,id_34,Rare Event,2009-06-10 20:07,3.45,"[41, 42, 43, 44, 45, 46]",True,False,0.0,43.0,True,False
+B1 hold-z,id_136,Rare Event,2009-07-16 20:01,0.48,"[41, 42, 43, 44, 45, 46]",True,True,10.0,45.0,True,False
+B1 hold-z,id_40,Rare Event,2009-09-20 14:33,0.17,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B1 hold-z,id_138,Anomaly,2009-10-13 06:40,14.88,"[41, 42, 43, 44, 45, 46]",True,True,2.0,41.0,True,False
+B1 hold-z,id_48,Rare Event,2009-11-22 12:45,1.11,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B1 hold-z,id_139,Rare Event,2009-12-10 13:11,0.54,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B1 hold-z,id_47,Rare Event,2010-03-07 11:29,2.11,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B1 hold-z,id_140,Anomaly,2010-03-22 01:06,0.01,"[41, 42, 43, 44, 45, 46]",True,True,0.0,44.0,True,False
+B1 hold-z,id_142,Anomaly,2010-04-22 01:18,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+B1 hold-z,id_145,Anomaly,2010-05-19 00:47,52.5,"[41, 42, 43, 44, 45, 46]",True,True,0.5,41.0,True,False
+B1 hold-z,id_44,Rare Event,2010-05-22 18:03,0.25,"[41, 42, 43, 44, 45, 46]",True,True,0.0,41.0,True,False
+B1 hold-z,id_147,Rare Event,2010-08-18 22:31,0.04,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B1 hold-z,id_149,Anomaly,2010-09-07 02:23,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+B1 hold-z,id_150,Anomaly,2010-10-26 17:25,0.0,"[41, 42, 43, 44, 45, 46]",True,False,0.0,42.0,True,False
+B1 hold-z,id_153,Anomaly,2011-01-28 22:30,0.08,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B1 hold-z,id_154,Rare Event,2011-02-23 19:41,6.54,"[41, 42, 43, 44, 45, 46]",True,True,95.0,41.0,True,False
+B1 hold-z,id_157,Anomaly,2011-04-19 07:09,0.42,"[41, 42, 43, 44, 45]",False,False,,,,False
+B1 hold-z,id_155,Rare Event,2011-04-21 23:58,54.11,"[41, 42, 43, 44, 45, 46]",True,True,275.5,43.0,True,False
+B1 hold-z,id_55,Rare Event,2011-04-23 08:19,0.0,"[41, 43, 45]",False,False,,,,False
+B1 hold-z,id_159,Rare Event,2011-06-09 02:57,0.47,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B1 hold-z,id_160,Anomaly,2011-08-12 19:57,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,45.0,True,False
+B1 hold-z,id_51,Rare Event,2011-08-14 19:12,1.32,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B1 hold-z,id_49,Rare Event,2011-10-08 07:15,1.53,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B1 hold-z,id_164,Rare Event,2011-11-24 17:17,0.39,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B1 hold-z,id_165,Anomaly,2011-12-28 04:02,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+B1 hold-z,id_166,Anomaly,2012-01-07 03:42,0.01,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+B1 hold-z,id_169,Rare Event,2012-06-20 22:45,0.13,"[41, 42, 43, 44, 45, 46]",True,True,14.0,41.0,True,False
+B1 hold-z,id_172,Anomaly,2012-09-19 13:42,0.01,"[41, 42, 43, 44, 45, 46]",True,True,0.0,46.0,True,False
+B1 hold-z,id_174,Rare Event,2012-10-04 15:18,1.43,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B1 hold-z,id_175,Rare Event,2012-12-06 12:45,0.4,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B1 hold-z,id_42,Anomaly,2012-12-06 18:34,0.0,[41],True,True,0.0,41.0,True,False
+B1 hold-z,id_24,Rare Event,2012-12-18 06:32,23.49,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B1 hold-z,id_176,Anomaly,2013-02-09 23:44,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,45.0,True,False
+B1 hold-z,id_177,Anomaly,2013-03-24 16:57,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,46.0,True,False
+B1 hold-z,id_14,Rare Event,2013-06-30 19:36,477.21,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B1 hold-z,id_180,Rare Event,2013-08-12 02:55,71.15,"[41, 42, 43, 44, 45, 46]",True,True,182.5,44.0,True,False
+B1 hold-z,id_183,Anomaly,2013-09-05 18:32,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+B1 hold-z,id_182,Rare Event,2013-09-12 02:00,0.37,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B1 hold-z,id_184,Anomaly,2013-10-01 01:13,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+B1 hold-z,id_186,Anomaly,2013-11-11 05:27,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,44.0,True,False
+B1 hold-z,id_187,Anomaly,2013-11-19 14:57,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,44.0,True,False
+B2 rolling-z,id_132,Anomaly,2009-01-23 19:26,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+B2 rolling-z,id_33,Rare Event,2009-03-08 10:32,3.32,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_133,Rare Event,2009-03-13 03:10,0.4,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_134,Anomaly,2009-05-25 13:15,680.98,"[41, 42, 43, 44, 45, 46]",True,True,0.0,41.0,True,False
+B2 rolling-z,id_34,Rare Event,2009-06-10 20:07,3.45,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_136,Rare Event,2009-07-16 20:01,0.48,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_40,Rare Event,2009-09-20 14:33,0.17,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_138,Anomaly,2009-10-13 06:40,14.88,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_48,Rare Event,2009-11-22 12:45,1.11,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_139,Rare Event,2009-12-10 13:11,0.54,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_47,Rare Event,2010-03-07 11:29,2.11,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_140,Anomaly,2010-03-22 01:06,0.01,"[41, 42, 43, 44, 45, 46]",True,True,0.0,44.0,True,False
+B2 rolling-z,id_142,Anomaly,2010-04-22 01:18,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+B2 rolling-z,id_145,Anomaly,2010-05-19 00:47,52.5,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_44,Rare Event,2010-05-22 18:03,0.25,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_147,Rare Event,2010-08-18 22:31,0.04,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_149,Anomaly,2010-09-07 02:23,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+B2 rolling-z,id_150,Anomaly,2010-10-26 17:25,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,42.0,True,False
+B2 rolling-z,id_153,Anomaly,2011-01-28 22:30,0.08,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_154,Rare Event,2011-02-23 19:41,6.54,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_157,Anomaly,2011-04-19 07:09,0.42,"[41, 42, 43, 44, 45]",False,False,,,,False
+B2 rolling-z,id_155,Rare Event,2011-04-21 23:58,54.11,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_55,Rare Event,2011-04-23 08:19,0.0,"[41, 43, 45]",False,False,,,,False
+B2 rolling-z,id_159,Rare Event,2011-06-09 02:57,0.47,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_160,Anomaly,2011-08-12 19:57,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,45.0,True,False
+B2 rolling-z,id_51,Rare Event,2011-08-14 19:12,1.32,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_49,Rare Event,2011-10-08 07:15,1.53,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_164,Rare Event,2011-11-24 17:17,0.39,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_165,Anomaly,2011-12-28 04:02,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+B2 rolling-z,id_166,Anomaly,2012-01-07 03:42,0.01,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+B2 rolling-z,id_169,Rare Event,2012-06-20 22:45,0.13,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_172,Anomaly,2012-09-19 13:42,0.01,"[41, 42, 43, 44, 45, 46]",True,True,0.0,46.0,True,False
+B2 rolling-z,id_174,Rare Event,2012-10-04 15:18,1.43,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_175,Rare Event,2012-12-06 12:45,0.4,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_42,Anomaly,2012-12-06 18:34,0.0,[41],False,False,,,,False
+B2 rolling-z,id_24,Rare Event,2012-12-18 06:32,23.49,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_176,Anomaly,2013-02-09 23:44,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,45.0,True,False
+B2 rolling-z,id_177,Anomaly,2013-03-24 16:57,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,46.0,True,False
+B2 rolling-z,id_14,Rare Event,2013-06-30 19:36,477.21,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_180,Rare Event,2013-08-12 02:55,71.15,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_183,Anomaly,2013-09-05 18:32,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+B2 rolling-z,id_182,Rare Event,2013-09-12 02:00,0.37,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+B2 rolling-z,id_184,Anomaly,2013-10-01 01:13,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+B2 rolling-z,id_186,Anomaly,2013-11-11 05:27,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,44.0,True,False
+B2 rolling-z,id_187,Anomaly,2013-11-19 14:57,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,44.0,True,False
+E evidence-aware,id_132,Anomaly,2009-01-23 19:26,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E evidence-aware,id_33,Rare Event,2009-03-08 10:32,3.32,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E evidence-aware,id_133,Rare Event,2009-03-13 03:10,0.4,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E evidence-aware,id_134,Anomaly,2009-05-25 13:15,680.98,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E evidence-aware,id_34,Rare Event,2009-06-10 20:07,3.45,"[41, 42, 43, 44, 45, 46]",True,False,0.0,46.0,True,False
+E evidence-aware,id_136,Rare Event,2009-07-16 20:01,0.48,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E evidence-aware,id_40,Rare Event,2009-09-20 14:33,0.17,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E evidence-aware,id_138,Anomaly,2009-10-13 06:40,14.88,"[41, 42, 43, 44, 45, 46]",True,True,6.0,44.0,True,False
+E evidence-aware,id_48,Rare Event,2009-11-22 12:45,1.11,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E evidence-aware,id_139,Rare Event,2009-12-10 13:11,0.54,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E evidence-aware,id_47,Rare Event,2010-03-07 11:29,2.11,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E evidence-aware,id_140,Anomaly,2010-03-22 01:06,0.01,"[41, 42, 43, 44, 45, 46]",True,True,0.0,44.0,True,False
+E evidence-aware,id_142,Anomaly,2010-04-22 01:18,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E evidence-aware,id_145,Anomaly,2010-05-19 00:47,52.5,"[41, 42, 43, 44, 45, 46]",True,True,0.5,44.0,True,False
+E evidence-aware,id_44,Rare Event,2010-05-22 18:03,0.25,"[41, 42, 43, 44, 45, 46]",True,True,0.0,41.0,True,False
+E evidence-aware,id_147,Rare Event,2010-08-18 22:31,0.04,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E evidence-aware,id_149,Anomaly,2010-09-07 02:23,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E evidence-aware,id_150,Anomaly,2010-10-26 17:25,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,42.0,True,False
+E evidence-aware,id_153,Anomaly,2011-01-28 22:30,0.08,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E evidence-aware,id_154,Rare Event,2011-02-23 19:41,6.54,"[41, 42, 43, 44, 45, 46]",True,True,175.0,43.0,True,False
+E evidence-aware,id_157,Anomaly,2011-04-19 07:09,0.42,"[41, 42, 43, 44, 45]",False,False,,,,False
+E evidence-aware,id_155,Rare Event,2011-04-21 23:58,54.11,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E evidence-aware,id_55,Rare Event,2011-04-23 08:19,0.0,"[41, 43, 45]",False,False,,,,False
+E evidence-aware,id_159,Rare Event,2011-06-09 02:57,0.47,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E evidence-aware,id_160,Anomaly,2011-08-12 19:57,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,45.0,True,False
+E evidence-aware,id_51,Rare Event,2011-08-14 19:12,1.32,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E evidence-aware,id_49,Rare Event,2011-10-08 07:15,1.53,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E evidence-aware,id_164,Rare Event,2011-11-24 17:17,0.39,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E evidence-aware,id_165,Anomaly,2011-12-28 04:02,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E evidence-aware,id_166,Anomaly,2012-01-07 03:42,0.01,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E evidence-aware,id_169,Rare Event,2012-06-20 22:45,0.13,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E evidence-aware,id_172,Anomaly,2012-09-19 13:42,0.01,"[41, 42, 43, 44, 45, 46]",True,True,0.0,46.0,True,False
+E evidence-aware,id_174,Rare Event,2012-10-04 15:18,1.43,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E evidence-aware,id_175,Rare Event,2012-12-06 12:45,0.4,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E evidence-aware,id_42,Anomaly,2012-12-06 18:34,0.0,[41],False,False,,,,False
+E evidence-aware,id_24,Rare Event,2012-12-18 06:32,23.49,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E evidence-aware,id_176,Anomaly,2013-02-09 23:44,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,45.0,True,False
+E evidence-aware,id_177,Anomaly,2013-03-24 16:57,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,46.0,True,False
+E evidence-aware,id_14,Rare Event,2013-06-30 19:36,477.21,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E evidence-aware,id_180,Rare Event,2013-08-12 02:55,71.15,"[41, 42, 43, 44, 45, 46]",True,True,189.5,41.0,True,False
+E evidence-aware,id_183,Anomaly,2013-09-05 18:32,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E evidence-aware,id_182,Rare Event,2013-09-12 02:00,0.37,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E evidence-aware,id_184,Anomaly,2013-10-01 01:13,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E evidence-aware,id_186,Anomaly,2013-11-11 05:27,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,44.0,True,False
+E evidence-aware,id_187,Anomaly,2013-11-19 14:57,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,44.0,True,False
+E-clean,id_132,Anomaly,2009-01-23 19:26,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E-clean,id_33,Rare Event,2009-03-08 10:32,3.32,"[41, 42, 43, 44, 45, 46]",True,True,5.0,41.0,True,False
+E-clean,id_133,Rare Event,2009-03-13 03:10,0.4,"[41, 42, 43, 44, 45, 46]",True,True,1.0,45.0,True,False
+E-clean,id_134,Anomaly,2009-05-25 13:15,680.98,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E-clean,id_34,Rare Event,2009-06-10 20:07,3.45,"[41, 42, 43, 44, 45, 46]",True,False,0.0,46.0,True,False
+E-clean,id_136,Rare Event,2009-07-16 20:01,0.48,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E-clean,id_40,Rare Event,2009-09-20 14:33,0.17,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E-clean,id_138,Anomaly,2009-10-13 06:40,14.88,"[41, 42, 43, 44, 45, 46]",True,True,10.0,41.0,True,False
+E-clean,id_48,Rare Event,2009-11-22 12:45,1.11,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E-clean,id_139,Rare Event,2009-12-10 13:11,0.54,"[41, 42, 43, 44, 45, 46]",True,True,26.0,45.0,True,False
+E-clean,id_47,Rare Event,2010-03-07 11:29,2.11,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E-clean,id_140,Anomaly,2010-03-22 01:06,0.01,"[41, 42, 43, 44, 45, 46]",True,True,0.0,44.0,True,False
+E-clean,id_142,Anomaly,2010-04-22 01:18,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E-clean,id_145,Anomaly,2010-05-19 00:47,52.5,"[41, 42, 43, 44, 45, 46]",True,True,0.5,43.0,True,False
+E-clean,id_44,Rare Event,2010-05-22 18:03,0.25,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E-clean,id_147,Rare Event,2010-08-18 22:31,0.04,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E-clean,id_149,Anomaly,2010-09-07 02:23,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E-clean,id_150,Anomaly,2010-10-26 17:25,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,42.0,True,False
+E-clean,id_153,Anomaly,2011-01-28 22:30,0.08,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E-clean,id_154,Rare Event,2011-02-23 19:41,6.54,"[41, 42, 43, 44, 45, 46]",True,True,8.5,43.0,True,False
+E-clean,id_157,Anomaly,2011-04-19 07:09,0.42,"[41, 42, 43, 44, 45]",False,False,,,,False
+E-clean,id_155,Rare Event,2011-04-21 23:58,54.11,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E-clean,id_55,Rare Event,2011-04-23 08:19,0.0,"[41, 43, 45]",False,False,,,,False
+E-clean,id_159,Rare Event,2011-06-09 02:57,0.47,"[41, 42, 43, 44, 45, 46]",True,True,28.5,41.0,True,False
+E-clean,id_160,Anomaly,2011-08-12 19:57,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,45.0,True,False
+E-clean,id_51,Rare Event,2011-08-14 19:12,1.32,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E-clean,id_49,Rare Event,2011-10-08 07:15,1.53,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E-clean,id_164,Rare Event,2011-11-24 17:17,0.39,"[41, 42, 43, 44, 45, 46]",True,True,23.0,41.0,True,False
+E-clean,id_165,Anomaly,2011-12-28 04:02,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E-clean,id_166,Anomaly,2012-01-07 03:42,0.01,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E-clean,id_169,Rare Event,2012-06-20 22:45,0.13,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E-clean,id_172,Anomaly,2012-09-19 13:42,0.01,"[41, 42, 43, 44, 45, 46]",True,True,0.0,46.0,True,False
+E-clean,id_174,Rare Event,2012-10-04 15:18,1.43,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E-clean,id_175,Rare Event,2012-12-06 12:45,0.4,"[41, 42, 43, 44, 45, 46]",True,True,2.5,43.0,True,False
+E-clean,id_42,Anomaly,2012-12-06 18:34,0.0,[41],False,False,,,,False
+E-clean,id_24,Rare Event,2012-12-18 06:32,23.49,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E-clean,id_176,Anomaly,2013-02-09 23:44,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,45.0,True,False
+E-clean,id_177,Anomaly,2013-03-24 16:57,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,46.0,True,False
+E-clean,id_14,Rare Event,2013-06-30 19:36,477.21,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E-clean,id_180,Rare Event,2013-08-12 02:55,71.15,"[41, 42, 43, 44, 45, 46]",True,True,190.0,44.0,True,False
+E-clean,id_183,Anomaly,2013-09-05 18:32,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E-clean,id_182,Rare Event,2013-09-12 02:00,0.37,"[41, 42, 43, 44, 45, 46]",True,True,21.5,41.0,True,False
+E-clean,id_184,Anomaly,2013-10-01 01:13,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E-clean,id_186,Anomaly,2013-11-11 05:27,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,44.0,True,False
+E-clean,id_187,Anomaly,2013-11-19 14:57,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,44.0,True,False
+E no noise scaling,id_132,Anomaly,2009-01-23 19:26,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E no noise scaling,id_33,Rare Event,2009-03-08 10:32,3.32,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E no noise scaling,id_133,Rare Event,2009-03-13 03:10,0.4,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E no noise scaling,id_134,Anomaly,2009-05-25 13:15,680.98,"[41, 42, 43, 44, 45, 46]",True,True,0.0,41.0,True,False
+E no noise scaling,id_34,Rare Event,2009-06-10 20:07,3.45,"[41, 42, 43, 44, 45, 46]",True,False,0.0,43.0,True,False
+E no noise scaling,id_136,Rare Event,2009-07-16 20:01,0.48,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E no noise scaling,id_40,Rare Event,2009-09-20 14:33,0.17,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E no noise scaling,id_138,Anomaly,2009-10-13 06:40,14.88,"[41, 42, 43, 44, 45, 46]",True,True,595.5,44.0,True,False
+E no noise scaling,id_48,Rare Event,2009-11-22 12:45,1.11,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E no noise scaling,id_139,Rare Event,2009-12-10 13:11,0.54,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E no noise scaling,id_47,Rare Event,2010-03-07 11:29,2.11,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E no noise scaling,id_140,Anomaly,2010-03-22 01:06,0.01,"[41, 42, 43, 44, 45, 46]",True,True,0.0,44.0,True,False
+E no noise scaling,id_142,Anomaly,2010-04-22 01:18,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E no noise scaling,id_145,Anomaly,2010-05-19 00:47,52.5,"[41, 42, 43, 44, 45, 46]",True,True,0.5,41.0,True,False
+E no noise scaling,id_44,Rare Event,2010-05-22 18:03,0.25,"[41, 42, 43, 44, 45, 46]",True,True,0.0,41.0,True,False
+E no noise scaling,id_147,Rare Event,2010-08-18 22:31,0.04,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E no noise scaling,id_149,Anomaly,2010-09-07 02:23,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E no noise scaling,id_150,Anomaly,2010-10-26 17:25,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,42.0,True,False
+E no noise scaling,id_153,Anomaly,2011-01-28 22:30,0.08,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E no noise scaling,id_154,Rare Event,2011-02-23 19:41,6.54,"[41, 42, 43, 44, 45, 46]",True,True,175.5,43.0,True,False
+E no noise scaling,id_157,Anomaly,2011-04-19 07:09,0.42,"[41, 42, 43, 44, 45]",False,False,,,,False
+E no noise scaling,id_155,Rare Event,2011-04-21 23:58,54.11,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E no noise scaling,id_55,Rare Event,2011-04-23 08:19,0.0,"[41, 43, 45]",False,False,,,,False
+E no noise scaling,id_159,Rare Event,2011-06-09 02:57,0.47,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E no noise scaling,id_160,Anomaly,2011-08-12 19:57,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,45.0,True,False
+E no noise scaling,id_51,Rare Event,2011-08-14 19:12,1.32,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E no noise scaling,id_49,Rare Event,2011-10-08 07:15,1.53,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E no noise scaling,id_164,Rare Event,2011-11-24 17:17,0.39,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E no noise scaling,id_165,Anomaly,2011-12-28 04:02,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E no noise scaling,id_166,Anomaly,2012-01-07 03:42,0.01,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E no noise scaling,id_169,Rare Event,2012-06-20 22:45,0.13,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E no noise scaling,id_172,Anomaly,2012-09-19 13:42,0.01,"[41, 42, 43, 44, 45, 46]",True,True,0.0,46.0,True,False
+E no noise scaling,id_174,Rare Event,2012-10-04 15:18,1.43,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E no noise scaling,id_175,Rare Event,2012-12-06 12:45,0.4,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E no noise scaling,id_42,Anomaly,2012-12-06 18:34,0.0,[41],False,False,,,,False
+E no noise scaling,id_24,Rare Event,2012-12-18 06:32,23.49,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E no noise scaling,id_176,Anomaly,2013-02-09 23:44,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,45.0,True,False
+E no noise scaling,id_177,Anomaly,2013-03-24 16:57,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,46.0,True,False
+E no noise scaling,id_14,Rare Event,2013-06-30 19:36,477.21,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E no noise scaling,id_180,Rare Event,2013-08-12 02:55,71.15,"[41, 42, 43, 44, 45, 46]",True,True,190.5,41.0,True,False
+E no noise scaling,id_183,Anomaly,2013-09-05 18:32,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E no noise scaling,id_182,Rare Event,2013-09-12 02:00,0.37,"[41, 42, 43, 44, 45, 46]",False,False,,,,False
+E no noise scaling,id_184,Anomaly,2013-10-01 01:13,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,43.0,True,False
+E no noise scaling,id_186,Anomaly,2013-11-11 05:27,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,44.0,True,False
+E no noise scaling,id_187,Anomaly,2013-11-19 14:57,0.0,"[41, 42, 43, 44, 45, 46]",True,True,0.0,44.0,True,False

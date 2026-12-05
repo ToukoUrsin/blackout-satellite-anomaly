@@ -3,7 +3,7 @@
 # ## 8. Evaluation (2009-2013): clean reference and disrupted telemetry
 # **Disclosure.** An earlier development version of this detector (3 Dec 2026, different design) was once scored on this period; its many false alerts led
 # us to add the rolling-statistics option and the validation-only selection in section 7. After that, every setting came from the rules in section 7;
-# the evaluation labels were used only to compute the numbers below. Versions 2 and 3 of this notebook changed only figure and display code; all metrics are unchanged.
+# the evaluation labels were used only to compute the numbers below. Versions 2-3 changed only figure and display code. Version 4 changed no detector setting or threshold; it added reporting (alarm onset inside the event window, mean delay, a no-noise-scaling ablation, a missing-data diagnostic), gave each evaluation seed a different set of lost channels (before, two seeds could drop the same channel), and fixed figure details.
 #
 # Thresholds and the E variant are frozen from section 7. Disruptions hit the evaluation period only, seeds 0, 1, 2 (clean: one run, nothing random).
 
@@ -11,7 +11,10 @@
 a_e, b_e = SPL['eval']
 CONDS = [('clean', None)] + [('missing', p) for p in (0.2, 0.5, 0.8)] + [('blackout', h) for h in (0.5, 3, 12)] + \
         [('noise', k) for k in (0.25, 0.5, 1.0)] + [('channels', m) for m in (1, 3, 5)]
-rows, details, timing, keep = [], [], {}, {}
+rows, details, timing, keep, DIAG = [], [], {}, {}, {}
+INWIN = np.zeros(b_e - a_e, bool)   # labelled event windows [start, end + 30 min], used only for the diagnostic below
+for _, r_ in TARGET[(TARGET.s >= a_e) & (TARGET.s < b_e)].iterrows():
+    INWIN[r_.s - a_e:min(r_.e + TOL, b_e - 1) - a_e + 1] = True
 for kind, level in CONDS:
     for seed in (SEEDS if kind != 'clean' else [0]):
         Xd = X.copy(); info = {}
@@ -19,14 +22,14 @@ for kind, level in CONDS:
             Xd[a_e:b_e], info = disrupt(X[a_e:b_e], kind, level, seed)
         Xs = seg(Xd, a_e, b_e); del Xd
         obs = ~np.isnan(Xs[WARM:])
-        # "no evidence" steps: no channel has a reading within the last 2 minutes
+        # "no evidence" steps: no channel has a reading within the last FRESH steps (5 minutes)
         last_any = pd.Series(np.where(obs.any(1), np.arange(obs.shape[0]), np.nan)).ffill().values
         no_ev = np.isnan(last_any) | (np.arange(obs.shape[0]) - np.nan_to_num(last_any, nan=-1e9) >= FRESH)
         t0 = time.perf_counter(); st = roll_stats(Xs); t_roll = time.perf_counter() - t0
         for name, fn in METHODS.items():
             t0 = time.perf_counter()
             s, nf, top = fn(Xs, st)
-            dt = time.perf_counter() - t0 + (t_roll if name != 'B1 hold-z' else 0.0)
+            dt = time.perf_counter() - t0 + (t_roll if name in ROLL_USERS else 0.0)
             s = s[WARM:]; top = top[WARM:]
             nf_eval = nf[WARM:] if nf is not None else obs.sum(1)
             m = evaluate(s, a_e, b_e, THR[name], nfresh=nf_eval, top=top, detail=(kind == 'clean'))
@@ -35,6 +38,14 @@ for kind, level in CONDS:
                 for r in m.pop('detail'):
                     details.append({'method': name, **r})
             alert = np.nan_to_num(s, nan=-np.inf) >= THR[name]
+            if name == 'E evidence-aware' and (kind, level, seed) in (('clean', None, 0), ('missing', 0.5, 0)):
+                fa_st = alert & ~INWIN; ok_ = ~np.isnan(s)
+                DIAG[f'{kind}_{level}'] = {'alert_steps_outside_events': int(fa_st.sum()),
+                    'mean_fresh_channels_at_those_steps': float(nf_eval[fa_st].mean()) if fa_st.any() else None,
+                    'mean_fresh_channels_all_steps': float(nf_eval[ok_].mean()),
+                    'share_of_those_steps_with_fewer_than_6_fresh': float((nf_eval[fa_st] < C).mean()) if fa_st.any() else None,
+                    'share_of_all_steps_with_fewer_than_6_fresh': float((nf_eval[ok_] < C).mean()),
+                    'top_channel_share': {str(CH[k]): round(float((top[fa_st] == k).mean()), 3) for k in range(C)} if fa_st.any() else None}
             rows.append({'method': name, 'cond': kind, 'level': level, 'seed': seed, 'info': json.dumps(info),
                          'coverage_cells': float(obs.mean()), 'coverage_any': float(obs.any(1).mean()), 'no_evidence_frac': float(no_ev.mean()),
                          'cant_tell_frac': float(np.isnan(s).mean()),
@@ -53,7 +64,7 @@ det_df = pd.DataFrame(details); det_df.to_csv(f'{OUT}/events_clean.csv', index=F
 agg = res.groupby(['cond', 'level', 'method'], dropna=False, sort=False).agg(
     recall=('recall', 'mean'), recall_sd=('recall', 'std'), fa24=('fa_per_24h', 'mean'), fa24_sd=('fa_per_24h', 'std'),
     precision=('precision', 'mean'), precision_sd=('precision', 'std'), f1=('f1', 'mean'), f1_sd=('f1', 'std'),
-    missed=('missed', 'mean'), missed_no_ev=('missed_no_evidence', 'mean'), delay_med=('delay_median_min', 'mean'),
+    recall_onset=('recall_onset', 'mean'), delay_mean=('delay_mean_min', 'mean'), missed=('missed', 'mean'), missed_no_ev=('missed_no_evidence', 'mean'), delay_med=('delay_median_min', 'mean'),
     coverage=('coverage_cells', 'mean'), cant_tell=('cant_tell_frac', 'mean'), normal_wo_ev=('normal_without_evidence_frac', 'mean')).reset_index()
 clean = agg[agg.cond == 'clean'].set_index('method')
 agg['recall_rel'] = agg.apply(lambda r: r.recall / clean.loc[r.method, 'recall'] if clean.loc[r.method, 'recall'] > 0 else np.nan, axis=1)
@@ -76,12 +87,15 @@ EVe = TARGET[TARGET.split == 'eval']
 print('caveat: share of evaluation events labelled on all 6 channels =', round(float((EVe.n_channels == C).mean()), 3), '(so this check is weak)')
 by_cat = det_df.groupby(['method', 'cat']).detected.agg(['sum', 'count'])
 print(by_cat)
+print('diagnostic, E false-alert steps (outside labelled windows), clean vs 50% readings missing (seed 0):')
+for k_, v_ in DIAG.items():
+    print(' ', k_, v_)
 
 # %% [markdown]
 # ## 9. Figures
 
 # %%
-COL = {'B1 hold-z': '#9aa0a6', 'B2 rolling-z': '#5f6b7a', 'E evidence-aware': '#d9480f', 'E-clean': '#f59f00'}
+COL = {'B1 hold-z': '#9aa0a6', 'B2 rolling-z': '#5f6b7a', 'E evidence-aware': '#d9480f', 'E-clean': '#f59f00', 'E no noise scaling': '#4dabf7'}
 LBL = {'missing': ('Missing readings', 'fraction of readings removed', lambda v: v),
        'blackout': ('Communication blackouts (25% of time dark)', 'blackout block length (hours)', lambda v: v),
        'noise': ('Sensor noise', 'added noise sd (x channel robust spread)', lambda v: v),
@@ -94,7 +108,7 @@ for j, kind in enumerate(['missing', 'blackout', 'noise', 'channels']):
         xs = [0] + list(sub.level)
         for i, (met, sd) in enumerate((('recall', 'recall_sd'), ('fa24', 'fa24_sd'))):
             ys = [c0[met]] + list(sub[met]); es = [0] + list(sub[sd].fillna(0))
-            axes[i, j].errorbar(xs, ys, yerr=es, marker='o', capsize=3, color=COL[name], label=name, lw=2)
+            axes[i, j].errorbar(xs, ys, yerr=[np.minimum(es, ys), es], marker='o', capsize=3, color=COL[name], label=name, lw=2)
     axes[0, j].set_title(LBL[kind][0]); axes[1, j].set_xlabel(LBL[kind][1] + '  (0 = clean)')
     axes[0, j].set_ylim(0, 1)
 axes[0, 0].set_ylabel('event recall (eval 2009-2013)'); axes[1, 0].set_ylabel('false-alert episodes per 24 h')
@@ -193,10 +207,12 @@ def g(cond, level, method, col):
 NUM = {'dataset': 'ESA Anomaly Dataset v1.0 Mission1 channels 41-46', 'splits': SPLITS, 'versions': VERSIONS, 'hardware': HW,
        'events': {k: int(((TARGET.split == k)).sum()) for k in ('train', 'val', 'eval')}, 'E_variant': {k: v for k, v in CFG.items()}, 'E_clean_variant': {k: v for k, v in CFG_C.items()},
        'thresholds': THR, 'runtime': RUNTIME, 'attribution_top_channel_in_label': round(attr, 4),
-       'peak_rss_gb': round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20, 2), 'table': {}}
+       'peak_rss_gb': round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20, 2),
+       'peak_rss_largest_worker_gb': round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 2**20, 2), 'raw_coverage': round(RAW_COV, 4),
+       'diag_missing': DIAG, 'E_no_noise_scaling_variant': CFG_NA, 'table': {}}
 for kind, level in CONDS:
     key = kind if level is None else f'{kind}_{level}'
-    NUM['table'][key] = {m: {c: g(kind, level, m, c) for c in ('recall', 'recall_sd', 'fa24', 'fa24_sd', 'precision', 'f1', 'f1_sd', 'missed', 'missed_no_ev',
+    NUM['table'][key] = {m: {c: g(kind, level, m, c) for c in ('recall', 'recall_sd', 'recall_onset', 'delay_mean', 'fa24', 'fa24_sd', 'precision', 'f1', 'f1_sd', 'missed', 'missed_no_ev',
                                                               'delay_med', 'coverage', 'cant_tell', 'normal_wo_ev', 'recall_rel')} for m in METHODS}
 json.dump(NUM, open(f'{OUT}/numbers.json', 'w'), indent=1, default=lambda o: o.item() if hasattr(o, 'item') else str(o))
 tick('done')
