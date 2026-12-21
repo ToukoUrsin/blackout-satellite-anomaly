@@ -17,6 +17,13 @@ A causal anomaly detector for real ESA spacecraft telemetry that answers **ALERT
 
 Full tables (12 disruption settings x 3 seeds, B2 rolling baseline, precision, F1, delay, coverage, values relative to clean) are in the notebook output `results_summary.csv`. Honest negatives: E's clean F1 (0.46) is below the B2 baseline (0.52); its noise scaling causes most of its clean false alerts and its false alerts under missing readings (0.28/day at 50% missing; 0.001/day without the scaling), and only pays off at the strongest noise level (without it: 5.1 false alerts/day at sd 1 x spread). The writeup ([WRITEUP.md](WRITEUP.md)) has all tables.
 
+## Pre-registered transfer tests on unseen ESA telemetry (21 Dec 2026)
+
+The detector was frozen and tested on Mission1 channel groups it had never loaded. Each test plan was committed before the data were read: [PREREG.md](PREREG.md) (commit 967590f) and [PREREG2.md](PREREG2.md) (commit f5a2d7f). Notebook: https://www.kaggle.com/code/toukoursin/blackout-transfer-test-unseen-esa-telemetry (code: `src/transfer.py`).
+
+- **Test set 1** (subsystem_6 groups 3-7, 29 channels): the two submitted variants E and E-clean lost to the rolling baseline B2 (pooled clean F1 0.019 and 0.008 vs 0.129). They use statistics fixed on 2000-2004, and those do not survive drift on new channels.
+- **Test set 2** (groups 9, 10, 13, 14, 18; 20 channels, 3 subsystems; 28 unique events): **E-roll** is E with B2's rolling 7-day statistics, pre-registered as the primary. It scored pooled clean F1 0.118 vs 0.048 for B2, a difference of +0.070 with a 95% month-bootstrap interval of [+0.014, +0.148]. Recall was 0.39 vs 0.23, with fewer false alerts (0.041 vs 0.063 per day per group). E-roll is also better under 3 h and 12 h blackouts and with one channel lost. It is worse at 80% missing and with only one channel left. No detector survives added noise on these channels, and the absolute F1 stays low.
+
 ## How it works
 
 - Per channel, only on fresh readings: a level z-score against training statistics; optionally a jump score scaled by the time since the previous reading, and a cross-check against the sibling channels.
