@@ -3,7 +3,7 @@
 # Companion to the main notebook (https://www.kaggle.com/code/toukoursin/blackout-evidence-aware-anomaly-detection).
 # The main study developed the detector on Mission1 channels 41-46 (subsystem_5). Its 2009-2013 evaluation labels are now exposed to us, so they
 # cannot be an untouched test any more. Here the detectors are **frozen** (settings written in PREREG.md / PREREG2.md and committed before each
-# test set was first loaded) and applied to channel groups that no earlier run of ours had loaded: test set 1 (21 channels of subsystem_6) and
+# test set was first loaded) and applied to channel groups that no earlier run of ours had loaded: test set 1 (29 channels of subsystem_6) and
 # test set 2 (20 channels of three subsystems). Only statistics (training 2000-2004) and alert thresholds (validation 2005-2008, same rule) are
 # fitted per group; nothing is tuned on the 2009-2013 period.
 #
@@ -39,7 +39,7 @@ print(VERSIONS, HW)
 
 # %% [markdown]
 # ## 1. Pre-registered design (PREREG.md, then PREREG2.md)
-# **Test set 1 (PREREG.md, commit 967590f).** Groups 3-7 of subsystem_6 (21 channels). Frozen detectors E (submitted) and E-clean, copied from the main notebook. Primary comparison: pooled clean F1 of E-clean minus B2.
+# **Test set 1 (PREREG.md, commit 967590f).** Groups 3-7 of subsystem_6 (29 channels). Frozen detectors E (submitted) and E-clean, copied from the main notebook. Primary comparison: pooled clean F1 of E-clean minus B2.
 # Result (first run of this notebook, 21 Dec 2026): both frozen detectors **lost to B2** (pooled clean F1 0.008 for E-clean, 0.019 for E, 0.129 for B2; interval of E-clean minus B2 [-0.25, -0.07]).
 # Both use statistics fixed on 2000-2004; on these channels the level drifts over the years, and the false alerts that 2005-2008 allowed grow in 2009-2013.
 # PREREG.md also omitted group 13 (4 channels) by a counting mistake; it stayed unloaded and is in test set 2.
@@ -60,6 +60,7 @@ GROUPS = {'g3': [12, 13, 19, 20, 27, 28, 36, 37], 'g4': [14, 21, 29, 30, 38], 'g
           'g9': [47, 48, 49], 'g10': [50, 51, 52], 'g13': [57, 58, 59, 60], 'g14': [61, 62, 63], 'g18': [70, 71, 72, 73, 74, 75, 76]}
 SET1 = ['g3', 'g4', 'g5', 'g6', 'g7']          # test set 1 (PREREG.md); exposed since 21 Dec 02:07 UTC, now development data
 HELD_OUT = ['g9', 'g10', 'g13', 'g14', 'g18']  # test set 2 (PREREG2.md): never loaded before this notebook
+TL_GROUP = 'g13'   # group shown in the timeline figure (illustration only, chosen after the results were seen)
 CFG_E = dict(norm='fixed', cal=0.999, jump=False, x=False, agg_k=2, smooth=0.6, adapt=True)
 CFG_EC = dict(norm='fixed', cal=0.999, jump=True, x=True, agg_k=2, smooth=0.6, adapt=True)
 CFG_ER = dict(norm='roll', cal=0.999, jump=False, x=False, agg_k=2, smooth=0.6, adapt=True)   # E-roll (PREREG2.md)
@@ -273,7 +274,7 @@ def evaluate(score, lo, hi, thr, evs=None, gaps=None, nfresh=None, top=None, det
     m = {'events': int(len(det)), 'detected': int(det.sum()), 'missed': int((~det).sum()), 'missed_no_evidence': int(noev.sum()),
          'recall': rec, 'recall_onset': float(onset.mean()) if len(onset) else 0.0, 'precision': prec, 'f1': f1, 'false_alerts': fa, 'fa_per_24h': fa / days, 'episodes': n_ep,
          'delay_median_min': float(np.median(delays)) if delays else np.nan, 'delay_mean_min': float(np.mean(delays)) if delays else np.nan}
-    m['_ev_s'] = win[:, 0].copy(); m['_det'] = det.copy(); m['_fa_s'] = (ep[:, 0][~matched & ~ingap]).copy()
+    m['_ev_s'] = win[:, 0].copy(); m['_det'] = det.copy(); m['_delays'] = np.array(delays, float); m['_fa_s'] = (ep[:, 0][~matched & ~ingap]).copy()
     if detail:
         rows = []
         for i, (_, r) in enumerate(E.iterrows()):
@@ -418,6 +419,7 @@ def run_group(gname):
     conds = [('clean', None)] + [('missing', p) for p in (0.2, 0.5, 0.8)] + [('blackout', h) for h in (0.5, 3, 12)] + \
             [('noise', k) for k in (0.25, 0.5, 1.0)] + [('channels', m) for m in chan_levels]
     rows, recs, timing = [], [], {}
+    TLK = {}
     ev_month = {}
     for kind, level in conds:
         for seed in (SEEDS if kind != 'clean' else [0]):
@@ -437,6 +439,12 @@ def run_group(gname):
                 if kind == 'clean':
                     timing[name] = dt
                 lvl = level if kind != 'channels' else {**{C - 1: 'all but one'}, **{C // 2: 'half'}, 1: 'one'}[level]
+                for dl_ in m.pop('_delays'):
+                    recs.append((gname, kind, str(lvl), seed, name, 'delay', 0, float(dl_)))
+                if gname == TL_GROUP and (kind, level, seed) in (('blackout', 3, 0),) and name in ('E-roll', 'B2 rolling-z'):
+                    TLK[name] = (s.astype(np.float32), float(THR[name]))
+                    TLK['X'] = Xs[WARM:].astype(np.float32); TLK['ev'] = TARGET[(TARGET.s >= a_e) & (TARGET.s < b_e)][['ID', 'cat', 's', 'e']].copy()
+                    TLK['X0'] = X[a_e:b_e].astype(np.float32)
                 for es_, d_ in zip(m.pop('_ev_s'), m.pop('_det')):
                     recs.append((gname, kind, str(lvl), seed, name, 'ev', int(EV_MONTH[es_ - a_e]), int(d_)))
                 fcount = np.bincount(EV_MONTH[m.pop('_fa_s') - a_e], minlength=60)
@@ -447,7 +455,7 @@ def run_group(gname):
             del Xs, st
     res = {'group': gname, 'channels': CH, 'events': nev, 'event_ids_eval': sorted(TARGET[TARGET.split == 'eval'].ID.tolist()),
            'thresholds': THR, 'val': VALM, 'q': q, 'runtime_clean_s': timing, 'raw_coverage': float((~np.isnan(X)).mean()),
-           'seconds': round(time.time() - t_g, 1), 'peak_rss_gb': round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20, 2)}
+           'seconds': round(time.time() - t_g, 1), 'timeline': TLK if TLK else None, 'peak_rss_gb': round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20, 2)}
     del X
     return res, rows, recs
 
@@ -459,8 +467,12 @@ order = sorted(GROUPS, key=lambda g: -len(GROUPS[g]))
 with mp.get_context('fork').Pool(min(4, len(order)), maxtasksperchild=1) as pool:
     outs = pool.map(run_group, order, chunksize=1)
 INFO = {o[0]['group']: o[0] for o in outs}
+TL = INFO.get(TL_GROUP, {}).pop('timeline', None) if TL_GROUP in INFO else None
+for g_ in INFO:
+    INFO[g_].pop('timeline', None)
 RES = pd.DataFrame([r for o in outs for r in o[1]])
-REC = pd.DataFrame([r for o in outs for r in o[2]], columns=['group', 'cond', 'level', 'seed', 'method', 'kind', 'month', 'n'])
+REC_ALL = pd.DataFrame([r for o in outs for r in o[2]], columns=['group', 'cond', 'level', 'seed', 'method', 'kind', 'month', 'n'])
+DELAYS = REC_ALL[REC_ALL.kind == 'delay']; REC = REC_ALL[REC_ALL.kind != 'delay']
 RES.to_csv(f'{OUT}/transfer_runs.csv', index=False); REC.to_csv(f'{OUT}/transfer_event_records.csv', index=False)
 for g, i in INFO.items():
     print(g, 'channels', i['channels'], 'events', i['events'], 'thresholds', {k: round(v, 3) for k, v in i['thresholds'].items()}, 'seconds', i['seconds'], 'peak GB', i['peak_rss_gb'])
@@ -549,11 +561,13 @@ def fig_pooled(PO, title, path):
         if m != 'B2 rolling-z':
             ax.errorbar(xs, ys, yerr=[lo_, hi_], fmt='none', ecolor='#212529', capsize=2, lw=1)
     ax.set_xticks(np.arange(len(keys))); ax.set_xticklabels(labels, fontsize=8)
+    ax.set_xlabel('disruption condition and severity (missing: fraction of readings removed; blackout: block length in hours, 25% of time dark; noise: sd x channel spread; channels: how many of the group are lost)', fontsize=8)
     ax.set_ylabel('pooled event F1, 2009-2013'); ax.set_ylim(0, 1); ax.legend(ncol=5, loc='upper right')
+    ax.text(0.005, 0.97, 'error bars: 95% month-bootstrap interval of (detector F1 - B2 F1), drawn around the detector bar; B2 is the reference', transform=ax.transAxes, fontsize=8, va='top')
     ax.set_title(title, fontsize=11)
     fig.tight_layout(); fig.savefig(path, dpi=130); plt.close(fig)
 if P1 is not None:
-    fig_pooled(P1, 'Test set 1: ESA Mission1 subsystem_6 groups 3-7 (21 channels, never used before PREREG.md); thresholds from 2005-2008; disrupted = mean of 3 seeds', f'{OUT}/fig_transfer_set1.png')
+    fig_pooled(P1, 'Test set 1: ESA Mission1 subsystem_6 groups 3-7 (29 channels, never used before PREREG.md); thresholds from 2005-2008; disrupted = mean of 3 seeds', f'{OUT}/fig_transfer_set1.png')
 fig_pooled(P2, 'Test set 2: Mission1 groups 9, 10, 13, 14, 18 (20 channels, untouched until PREREG2.md); thresholds from 2005-2008; disrupted = mean of 3 seeds', f'{OUT}/fig_transfer_set2.png')
 
 # %% [markdown]
@@ -656,3 +670,62 @@ NUMT['posthoc']['set2_seed_variation'] = {(c if l == 'None' else f'{c}_{l}'): {m
                                            for c, l in CONDKEYS if ((SEEDV.cond == c) & (SEEDV.level == l)).any()}
 json.dump(NUMT, open(f'{OUT}/numbers_transfer.json', 'w'), indent=1, default=lambda o: o.item() if hasattr(o, 'item') else str(o))
 tick('seed variation done')
+
+# %% [markdown]
+# (e) Median detection delay pooled over the groups of test set 2 (all detected events of all seeds), per condition.
+
+# %%
+DM = {}
+for c_, l_ in CONDKEYS:
+    for m_ in MNAMES:
+        d_ = DELAYS[DELAYS.group.isin(HELD_OUT) & (DELAYS.cond == c_) & (DELAYS.level == l_) & (DELAYS.method == m_)].n
+        if len(d_):
+            DM.setdefault(c_ if l_ == 'None' else f'{c_}_{l_}', {})[m_] = {'median_min': round(float(d_.median()), 1), 'mean_min': round(float(d_.mean()), 1), 'n': int(len(d_))}
+print(json.dumps(DM.get('clean'), indent=1))
+NUMT['posthoc']['set2_delay'] = DM
+
+# %% [markdown]
+# ## 10. Timeline figure (illustration): one test set 2 group, 3 h blackouts covering 25% of time (seed 0), E-roll and B2 scores, alerts and labelled events.
+# The group (13, channels 57-60) was chosen for display after the results were seen; the window is the labelled event with the most injected blackout around it.
+
+# %%
+if TL is not None:
+    Xb, X0 = TL['X'], TL['X0']; sE, thE = TL['E-roll']; sB, thB = TL['B2 rolling-z']; EV = TL['ev']
+    dark = np.isnan(Xb).all(1) & ~np.isnan(X0).all(1)
+    best = None
+    for r in EV.itertuples():
+        lo_, hi_ = r.s - a_e, r.e - a_e
+        w0, w1 = max(0, lo_ - 2880), min(len(sE), hi_ + 2880)
+        if w1 - w0 > 20000:
+            continue
+        sc_ = int(dark[w0:w1].sum()) + (100000 if np.any(np.nan_to_num(sE[lo_:min(hi_ + TOL + 1, len(sE))], nan=-1) >= thE) else 0)
+        if best is None or sc_ > best[0]:
+            best = (sc_, r.ID, r.cat, w0, w1)
+    if best is None:
+        r = EV.iloc[0]; best = (0, r.ID, r.cat, max(0, r.s - a_e - 2880), min(len(sE), r.e - a_e + 2880))
+    _, eid, ecat, w0, w1 = best
+    tt = (T0 + pd.to_timedelta((a_e + np.arange(w0, w1)) * STEP, unit='s')).tz_localize(None)
+    def bands(ax):
+        ax.fill_between(tt, 0, 1, where=dark[w0:w1], transform=ax.get_xaxis_transform(), color='#cfd4da', alpha=0.7, lw=0, label='injected blackout')
+        for r in EV.itertuples():
+            a_, b_ = max(r.s - a_e, w0), min(r.e - a_e, w1 - 1)
+            if b_ >= a_:
+                ax.axvspan(tt[a_ - w0], tt[min(max(b_ - w0, a_ - w0 + 2), len(tt) - 1)], color='#f03e3e', alpha=0.25, label='labelled event' if r.ID == eid else None)
+    fig, ax = plt.subplots(3, 1, figsize=(14, 9), sharex=True, gridspec_kw={'height_ratios': [2, 1.3, 1.3]})
+    for j in range(Xb.shape[1]):
+        ax[0].plot(tt, Xb[w0:w1, j], lw=0.8, label=f'channel {GROUPS[TL_GROUP][j]}')
+    bands(ax[0]); ax[0].set_ylabel('telemetry\n(dataset units, anonymised)'); ax[0].legend(ncol=6, fontsize=8, loc='upper left')
+    for k_, (s_, th_, nm_, col_) in enumerate(((sE, thE, 'E-roll', '#1c7ed6'), (sB, thB, 'B2 rolling-z', '#5f6b7a'))):
+        a = ax[k_ + 1]
+        a.plot(tt, s_[w0:w1], color=col_, lw=1)
+        a.axhline(th_, color='k', ls='--', lw=1, label=f'threshold {th_:.2f} (from 2005-2008)')
+        al = np.nan_to_num(s_[w0:w1], nan=-np.inf) >= th_
+        a.fill_between(tt, 0, 1, where=al, transform=a.get_xaxis_transform(), color=col_, alpha=0.35, lw=0, label='ALERT')
+        if nm_ == 'E-roll':
+            a.fill_between(tt, 0, 1, where=np.isnan(s_[w0:w1]), transform=a.get_xaxis_transform(), color='none', hatch='///', edgecolor='#868e96', lw=0, label="CAN'T TELL")
+        bands(a); a.set_yscale('symlog', linthresh=0.1); a.set_ylabel(f'{nm_} score'); a.legend(fontsize=8, loc='upper left')
+    ax[2].set_xlabel('time (UTC)')
+    fig.suptitle(f'Test set 2, group 13 (channels 57-60), event {eid} ({ecat}), 3 h blackouts covering 25% of time (seed 0)', fontsize=12)
+    fig.tight_layout(); fig.savefig(f'{OUT}/fig_timeline_set2.png', dpi=130); plt.close(fig)
+json.dump(NUMT, open(f'{OUT}/numbers_transfer.json', 'w'), indent=1, default=lambda o: o.item() if hasattr(o, 'item') else str(o))
+tick('timeline done')
