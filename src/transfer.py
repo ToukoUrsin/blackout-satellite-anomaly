@@ -1,11 +1,11 @@
 # %% [markdown]
-# # BLACKOUT transfer test: the frozen detector on ESA telemetry it has never seen
+# # BLACKOUT transfer test: frozen detectors on ESA telemetry they have never seen
 # Companion to the main notebook (https://www.kaggle.com/code/toukoursin/blackout-evidence-aware-anomaly-detection).
 # The main study developed the detector on Mission1 channels 41-46 (subsystem_5). Its 2009-2013 evaluation labels are now exposed to us, so they
-# cannot be an untouched test any more. Here both detector variants are **frozen** (settings copied from the main notebook, written down in
-# PREREG.md and committed before this notebook first ran) and applied once to five channel groups of a **different subsystem (subsystem_6)**
-# that no earlier run of ours ever loaded. Only statistics (training 2000-2004) and alert thresholds (validation 2005-2008, same rule) are fitted
-# per group; nothing is tuned on the 2009-2013 period.
+# cannot be an untouched test any more. Here the detectors are **frozen** (settings written in PREREG.md / PREREG2.md and committed before each
+# test set was first loaded) and applied to channel groups that no earlier run of ours had loaded: test set 1 (21 channels of subsystem_6) and
+# test set 2 (20 channels of three subsystems). Only statistics (training 2000-2004) and alert thresholds (validation 2005-2008, same rule) are
+# fitted per group; nothing is tuned on the 2009-2013 period.
 #
 # * Data: ESA Anomaly Dataset v1.0 (Kotowski et al. 2024, arXiv:2406.17826, Zenodo 12528696; CC BY 3.0 IGO), Mission1. Real telemetry and annotations; disruptions are artificial.
 # * Code licence: Apache-2.0. Built by Touko Ursin with AI agents (Claude). Kaggle CPU session, no GPU, no internet, no credentials.
@@ -38,31 +38,33 @@ except Exception:
 print(VERSIONS, HW)
 
 # %% [markdown]
-# ## 1. Pre-registered design (copied from PREREG.md)
-# * **Groups.** Every physical group of Mission1 subsystem_6 with at least 4 target channels, as listed in the dataset's channels.csv: group 3 (channels 12, 13, 19, 20, 27, 28, 36, 37),
-#   group 4 (14, 21, 29, 30, 38), group 5 (17, 18, 25, 26, 34, 35), group 6 (16, 24, 32, 33, 40), group 7 (15, 22, 23, 31, 39). Chosen from channels.csv alone, before any detector ran on them.
-#   Channels 41-46 (the development group) are re-run as a reproduction check of the main notebook and are **excluded** from the transfer results.
-# * **Frozen detectors** (settings from the main notebook, not re-selected):
-#   **E-clean** = level + jump + cross-check, fixed training statistics, two-channel agreement, smoothing 0.6, noise scaling on. In the main notebook this is the variant with the best clean-validation F1 (2005-2008).
-#   **E (submitted)** = level only, otherwise the same. In the main notebook this is the variant the submitted rule picked (best mean validation F1 over clean + 4 disrupted copies).
-#   Disclosure: E-clean also scored higher than E on the (now exposed) 41-46 evaluation period; that is why both are frozen and both are reported.
-# * **Baselines**: B1 (z-score, last value held) and B2 (rolling 7-day z-score), unchanged.
-# * **Per group**: statistics on nominal 2000-2004 data; each detector's threshold = highest validation recall with at most one false-alert episode per 7 days on clean 2005-2008 data (unchanged rule).
-# * **Evaluation**: 2009-2013, clean and 12 disruptions x 3 seeds (missing 20/50/80%; blackouts 0.5/3/12 h covering 25% of time; noise 0.25/0.5/1 x spread; channels lost: 1, half (rounded down), all but one).
-#   Event matching, episodes, precision and false-alert rate exactly as in the main notebook.
-# * **Primary comparison** (stated before the run): pooled event-F1 of E-clean minus B2 on clean 2009-2013 data over the five held-out groups, with a 95% bootstrap interval
-#   (resampling calendar months, 2000 draws). Secondary: the same for E, and for each disruption condition (seed-averaged). All other numbers are descriptive.
-# * **Pooling**: a labelled event that spans channels of several groups is scored once per group (it is a separate detection task for each group's detector); unique event counts are reported too.
+# ## 1. Pre-registered design (PREREG.md, then PREREG2.md)
+# **Test set 1 (PREREG.md, commit 967590f).** Groups 3-7 of subsystem_6 (21 channels). Frozen detectors E (submitted) and E-clean, copied from the main notebook. Primary comparison: pooled clean F1 of E-clean minus B2.
+# Result (first run of this notebook, 21 Dec 2026): both frozen detectors **lost to B2** (pooled clean F1 0.008 for E-clean, 0.019 for E, 0.129 for B2; interval of E-clean minus B2 [-0.25, -0.07]).
+# Both use statistics fixed on 2000-2004; on these channels the level drifts over the years, and the false alerts that 2005-2008 allowed grow in 2009-2013.
+# PREREG.md also omitted group 13 (4 channels) by a counting mistake; it stayed unloaded and is in test set 2.
+#
+# **Test set 2 (PREREG2.md).** Every remaining Mission1 target group with at least 3 channels that no run of ours had loaded: groups 9 (47-49), 10 (50-52), 13 (57-60) of subsystem_6,
+# group 14 (61-63) of subsystem_1 and group 18 (70-76) of subsystem_3: 20 channels. A third frozen detector is added before the run:
+# **E-roll** = E with the rolling 7-day statistics (same as B2) instead of fixed training statistics: level only, two-channel agreement, smoothing 0.6, noise scaling on.
+# Its settings are not new choices: it is the rolling-statistics variant with the best clean-validation F1 in the main notebook's grid (validation_variants.csv; ties broken by mean F1).
+# **Primary comparison for test set 2:** pooled clean F1 of E-roll minus B2, 95% month-bootstrap interval; "E-roll beats B2" only if the interval excludes 0. Secondary: every other detector and disruption.
+# Test set 1 is re-run in the same notebook with E-roll added; those numbers are development data now and are labelled so.
+# * Baselines B1 and B2, the threshold rule (highest validation recall with at most one false-alert episode per 7 days on clean 2005-2008), disruptions and metrics: unchanged.
+# * Channels lost under the "channels" disruption: one, half (rounded down) and all but one of the group's channels; for 3-channel groups "half" equals "one" and is reported once.
+# * Pooling: a labelled event that spans channels of several groups is scored once per group; unique event counts are reported too.
 
 # %%
-GROUPS = {'dev 41-46': [41, 42, 43, 44, 45, 46],
-          'g3': [12, 13, 19, 20, 27, 28, 36, 37], 'g4': [14, 21, 29, 30, 38], 'g5': [17, 18, 25, 26, 34, 35],
-          'g6': [16, 24, 32, 33, 40], 'g7': [15, 22, 23, 31, 39]}
-HELD_OUT = ['g3', 'g4', 'g5', 'g6', 'g7']
+GROUPS = {'g3': [12, 13, 19, 20, 27, 28, 36, 37], 'g4': [14, 21, 29, 30, 38], 'g5': [17, 18, 25, 26, 34, 35],
+          'g6': [16, 24, 32, 33, 40], 'g7': [15, 22, 23, 31, 39],
+          'g9': [47, 48, 49], 'g10': [50, 51, 52], 'g13': [57, 58, 59, 60], 'g14': [61, 62, 63], 'g18': [70, 71, 72, 73, 74, 75, 76]}
+SET1 = ['g3', 'g4', 'g5', 'g6', 'g7']          # test set 1 (PREREG.md); exposed since 21 Dec 02:07 UTC, now development data
+HELD_OUT = ['g9', 'g10', 'g13', 'g14', 'g18']  # test set 2 (PREREG2.md): never loaded before this notebook
 CFG_E = dict(norm='fixed', cal=0.999, jump=False, x=False, agg_k=2, smooth=0.6, adapt=True)
 CFG_EC = dict(norm='fixed', cal=0.999, jump=True, x=True, agg_k=2, smooth=0.6, adapt=True)
+CFG_ER = dict(norm='roll', cal=0.999, jump=False, x=False, agg_k=2, smooth=0.6, adapt=True)   # E-roll (PREREG2.md)
 if SMOKE:
-    GROUPS = {'dev 41-46': GROUPS['dev 41-46']}; HELD_OUT = ['dev 41-46']; SEEDS = [0]   # smoke uses the already-exposed development group only
+    GROUPS = {'g4': GROUPS['g4']}; HELD_OUT = ['g4']; SET1 = []; SEEDS = [0]   # smoke uses an already-exposed group only
 BASE = (glob.glob('/kaggle/input/**/ESA-Mission1/ESA-Mission1', recursive=True) + glob.glob('data/ESA-Mission1'))[0]
 STEP = 30
 DAY = 86400 // STEP
@@ -387,18 +389,22 @@ def run_group(gname):
         D1 = np.nan_to_num(np.nanmean(np.abs(Xn[1:] - Xn[:-1]), 0), nan=1e-4).astype(np.float64)
         D1 = np.maximum(D1, 1e-6)
         del Xn
-    # E part scales: 99.9th percentile of each part on nominal training data (fixed statistics)
-    c0 = {'q': [1.0, 1.0, 1.0], 'agg_k': 1, 'smooth': 0.0, 'jump': True, 'x': True, 'adapt': False, 'norm': 'fixed'}
-    _, _, _, comp = run_E(X[a_tr:b_tr], c0, comp=True)
+    # E part scales: 99.9th percentile of each part on nominal training data, separately for fixed and rolling statistics (as in the main notebook)
     nm = nominal[a_tr:b_tr]
-    q = [float(np.nanquantile(comp[nm][:, :, i], 0.999)) for i in range(3)]
-    q = [v if np.isfinite(v) and v > 0 else 1.0 for v in q]
-    del comp
-    cE = dict(CFG_E, q=q); cEC = dict(CFG_EC, q=q)
+    QQ = {}
+    for norm_ in ('fixed', 'roll'):
+        c0 = {'q': [1.0, 1.0, 1.0], 'agg_k': 1, 'smooth': 0.0, 'jump': True, 'x': True, 'adapt': False, 'norm': norm_}
+        _, _, _, comp = run_E(X[a_tr:b_tr], c0, comp=True)
+        qq = [float(np.nanquantile(comp[nm][:, :, i], 0.999)) for i in range(3)]
+        QQ[norm_] = [v if np.isfinite(v) and v > 0 else 1.0 for v in qq]
+        del comp
+    q = QQ['fixed']
+    cE = dict(CFG_E, q=QQ['fixed']); cEC = dict(CFG_EC, q=QQ['fixed']); cER = dict(CFG_ER, q=QQ['roll'])
     METHODS = {'B1 hold-z': run_B1, 'B2 rolling-z': run_B2,
                'E (submitted)': lambda Xs, st: run_E(Xs, cE, fixed_stats(Xs)),
-               'E-clean': lambda Xs, st: run_E(Xs, cEC, fixed_stats(Xs))}
-    ROLL_USERS = {'B2 rolling-z'}
+               'E-clean': lambda Xs, st: run_E(Xs, cEC, fixed_stats(Xs)),
+               'E-roll': lambda Xs, st: run_E(Xs, cER, st)}
+    ROLL_USERS = {'B2 rolling-z', 'E-roll'}
     # thresholds on clean validation 2005-2008
     Xv = seg(X, a_v, b_v); stv = roll_stats(Xv)
     THR, VALM = {}, {}
@@ -430,7 +436,7 @@ def run_group(gname):
                 m = evaluate(s, a_e, b_e, THR[name], nfresh=nf_eval)
                 if kind == 'clean':
                     timing[name] = dt
-                lvl = level if kind != 'channels' else {1: 'one', C // 2: 'half', C - 1: 'all but one'}[level]
+                lvl = level if kind != 'channels' else {**{C - 1: 'all but one'}, **{C // 2: 'half'}, 1: 'one'}[level]
                 for es_, d_ in zip(m.pop('_ev_s'), m.pop('_det')):
                     recs.append((gname, kind, str(lvl), seed, name, 'ev', int(EV_MONTH[es_ - a_e]), int(d_)))
                 fcount = np.bincount(EV_MONTH[m.pop('_fa_s') - a_e], minlength=60)
@@ -446,11 +452,11 @@ def run_group(gname):
     return res, rows, recs
 
 # %% [markdown]
-# ## 4. Run every group (3 worker processes; each group is independent)
+# ## 4. Run every group (4 worker processes; each group is independent)
 
 # %%
 order = sorted(GROUPS, key=lambda g: -len(GROUPS[g]))
-with mp.get_context('fork').Pool(min(3, len(order)), maxtasksperchild=1) as pool:
+with mp.get_context('fork').Pool(min(4, len(order)), maxtasksperchild=1) as pool:
     outs = pool.map(run_group, order, chunksize=1)
 INFO = {o[0]['group']: o[0] for o in outs}
 RES = pd.DataFrame([r for o in outs for r in o[1]])
@@ -461,107 +467,113 @@ for g, i in INFO.items():
 tick('all groups done')
 
 # %% [markdown]
-# ## 5. Reproduction check: channels 41-46 must give the main notebook's numbers
-# Main notebook v4, clean 2009-2013: E recall 0.49 / precision 0.43 / F1 0.46; E-clean 0.64 / 0.88 / 0.74; B2 0.36 / 1.00 / 0.52; B1 0.60 / 0.01 / 0.02.
-
-# %%
-if 'dev 41-46' in INFO:
-    print(RES[(RES.group == 'dev 41-46') & (RES.cond == 'clean')][['method', 'recall', 'precision', 'f1', 'fa_per_24h']].round(3).to_string())
-
-# %% [markdown]
-# ## 6. Transfer results on the five held-out groups
-# Per group (clean), then pooled over groups (sum of detected events, events and false-alert episodes; disrupted conditions averaged over seeds),
-# with month-block bootstrap 95% intervals.
+# ## 5. Results per group (clean 2009-2013)
 
 # %%
 pd.set_option('display.width', 250); pd.set_option('display.max_columns', 30)
-H = RES[RES.group.isin(HELD_OUT)]
-print(H[H.cond == 'clean'][['group', 'n_channels', 'method', 'events', 'detected', 'false_alerts', 'recall', 'precision', 'f1', 'fa_per_24h', 'delay_median_min', 'delay_mean_min']].round(3).to_string())
-uniq = sorted({e for g in HELD_OUT for e in INFO[g]['event_ids_eval']})
-print('held-out evaluation events: group-event pairs', sum(INFO[g]['events']['eval'] for g in HELD_OUT), '; unique labelled events', len(uniq))
+for tag, gs in (('test set 1 (PREREG.md, now development data)', SET1), ('test set 2 (PREREG2.md, untouched)', HELD_OUT)):
+    H = RES[RES.group.isin(gs) & (RES.cond == 'clean')]
+    print('====', tag); print(H[['group', 'n_channels', 'method', 'events', 'detected', 'false_alerts', 'recall', 'precision', 'f1', 'fa_per_24h', 'delay_median_min', 'delay_mean_min']].round(3).to_string())
 
-R = REC[REC.group.isin(HELD_OUT)]
+# %% [markdown]
+# ## 6. Pooled results with month-block bootstrap 95% intervals
+# Pooled over a set's groups: sums of detected events, events and false-alert episodes (disrupted conditions: averaged over the 3 seeds).
+# Interval: resample the 60 calendar months of 2009-2013 with replacement (2000 draws, seed 7) and recompute every detector's pooled F1 on the same draw.
+
+# %%
 CONDKEYS = [('clean', 'None')] + [(k, str(l)) for k, ls in (('missing', (0.2, 0.5, 0.8)), ('blackout', (0.5, 3, 12)), ('noise', (0.25, 0.5, 1.0))) for l in ls] + \
            [('channels', l) for l in ('one', 'half', 'all but one')]
-MNAMES = ['B1 hold-z', 'B2 rolling-z', 'E (submitted)', 'E-clean']
+MNAMES = ['B1 hold-z', 'B2 rolling-z', 'E (submitted)', 'E-clean', 'E-roll']
 NM = 60
-def month_counts(cond, level, method):
-    r = R[(R.cond == cond) & (R.level == level) & (R.method == method)]
-    seeds = sorted(r.seed.unique()) or [0]
-    det = np.zeros(NM); nev = np.zeros(NM); fa = np.zeros(NM)
-    for sd in seeds:
-        q_ = r[r.seed == sd]
-        e_ = q_[q_.kind == 'ev']; f_ = q_[q_.kind == 'fa']
-        nev += np.bincount(e_.month, minlength=NM)[:NM]; det += np.bincount(e_.month, weights=e_.n, minlength=NM)[:NM]
-        fa += np.bincount(f_.month, weights=f_.n, minlength=NM)[:NM]
-    k = len(seeds)
-    return det / k, nev / k, fa / k
 def f1_of(det, nev, fa):
     D, Nn, F = det.sum(-1), nev.sum(-1), fa.sum(-1)
     rec = np.where(Nn > 0, D / np.maximum(Nn, 1e-9), 0); pre = np.where(D + F > 0, D / np.maximum(D + F, 1e-9), 0)
     return np.where(rec + pre > 0, 2 * rec * pre / np.maximum(rec + pre, 1e-9), 0), rec, pre
-rng = np.random.default_rng(7)
-BOOT = rng.integers(0, NM, size=(2000, NM))
-POOL, rows_ = {}, []
-for cond, level in CONDKEYS:
-    cnt = {m: month_counts(cond, level, m) for m in MNAMES}
-    if cnt['B2 rolling-z'][1].sum() == 0:
-        continue
-    point = {m: f1_of(*cnt[m]) for m in MNAMES}
-    boot = {m: f1_of(*(c[BOOT] for c in cnt[m]))[0] for m in MNAMES}
-    days = 0
-    for g in HELD_OUT:
-        days += (b_e - a_e) * STEP / 86400.0
-    for m in MNAMES:
-        f1, rec, pre = point[m]
-        d = boot[m] - boot['B2 rolling-z']
-        lo_, hi_ = (np.percentile(d, [2.5, 97.5]) if m != 'B2 rolling-z' else (0.0, 0.0))
-        row = {'cond': cond, 'level': level, 'method': m, 'events': float(cnt[m][1].sum()), 'detected': float(cnt[m][0].sum()), 'false_alerts': float(cnt[m][2].sum()),
-               'recall': float(rec), 'precision': float(pre), 'f1': float(f1), 'fa_per_24h_per_group': float(cnt[m][2].sum() / days),
-               'f1_minus_B2': float(f1 - point['B2 rolling-z'][0]), 'ci_lo': float(lo_), 'ci_hi': float(hi_)}
-        rows_.append(row)
-POOLED = pd.DataFrame(rows_)
-POOLED.to_csv(f'{OUT}/transfer_pooled.csv', index=False)
-print(POOLED.round(3).to_string())
+BOOT = np.random.default_rng(7).integers(0, NM, size=(2000, NM))
+def pooled(gs):
+    R = REC[REC.group.isin(gs)]
+    def month_counts(cond, level, method):
+        r = R[(R.cond == cond) & (R.level == level) & (R.method == method)]
+        seeds = sorted(r.seed.unique()) or [0]
+        det = np.zeros(NM); nev = np.zeros(NM); fa = np.zeros(NM)
+        for sd in seeds:
+            q_ = r[r.seed == sd]
+            e_ = q_[q_.kind == 'ev']; f_ = q_[q_.kind == 'fa']
+            nev += np.bincount(e_.month, minlength=NM)[:NM]; det += np.bincount(e_.month, weights=e_.n, minlength=NM)[:NM]
+            fa += np.bincount(f_.month, weights=f_.n, minlength=NM)[:NM]
+        k = len(seeds)
+        return det / k, nev / k, fa / k
+    days = len(gs) * (b_e - a_e) * STEP / 86400.0
+    rows_ = []
+    for cond, level in CONDKEYS:
+        cnt = {m: month_counts(cond, level, m) for m in MNAMES}
+        if cnt['B2 rolling-z'][1].sum() == 0:
+            continue
+        point = {m: f1_of(*cnt[m]) for m in MNAMES}
+        boot = {m: f1_of(*(c[BOOT] for c in cnt[m]))[0] for m in MNAMES}
+        for m in MNAMES:
+            f1, rec, pre = point[m]
+            d = boot[m] - boot['B2 rolling-z']
+            lo_, hi_ = (np.percentile(d, [2.5, 97.5]) if m != 'B2 rolling-z' else (0.0, 0.0))
+            rows_.append({'cond': cond, 'level': level, 'method': m, 'events': float(cnt[m][1].sum()), 'detected': float(cnt[m][0].sum()),
+                          'false_alerts': float(cnt[m][2].sum()), 'recall': float(rec), 'precision': float(pre), 'f1': float(f1),
+                          'fa_per_24h_per_group': float(cnt[m][2].sum() / days), 'f1_minus_B2': float(f1 - point['B2 rolling-z'][0]),
+                          'ci_lo': float(lo_), 'ci_hi': float(hi_)})
+    return pd.DataFrame(rows_)
+P1 = pooled(SET1) if SET1 else None
+P2 = pooled(HELD_OUT)
+if P1 is not None:
+    P1.to_csv(f'{OUT}/pooled_set1.csv', index=False); print('==== test set 1 (now development data)'); print(P1.round(3).to_string())
+P2.to_csv(f'{OUT}/pooled_set2.csv', index=False); print('==== test set 2 (untouched, PREREG2.md)'); print(P2.round(3).to_string())
+uniq = {tag: sorted({e for g in gs for e in INFO[g]['event_ids_eval']}) for tag, gs in (('set1', SET1), ('set2', HELD_OUT))}
+print('unique labelled evaluation events:', {k: len(v) for k, v in uniq.items()}, '; group-event pairs:', {tag: sum(INFO[g]['events']['eval'] for g in gs) for tag, gs in (('set1', SET1), ('set2', HELD_OUT))})
 
 # %% [markdown]
-# ## 7. Figure: pooled event-F1 on unseen groups, clean and disrupted (bars: 95% month-bootstrap interval of the difference to B2, drawn around each detector's F1)
+# ## 7. Figures: pooled event-F1, clean and disrupted (error bars: 95% month-bootstrap interval of the difference to B2, drawn around each detector's F1)
 
 # %%
-COL = {'B1 hold-z': '#9aa0a6', 'B2 rolling-z': '#5f6b7a', 'E (submitted)': '#d9480f', 'E-clean': '#f59f00'}
-labels = [f'{c}' if l == 'None' else f'{c}\n{l}' for c, l in CONDKEYS if ((POOLED.cond == c) & (POOLED.level == l)).any()]
-keys = [(c, l) for c, l in CONDKEYS if ((POOLED.cond == c) & (POOLED.level == l)).any()]
-fig, ax = plt.subplots(figsize=(16, 5.5))
-w = 0.2
-for i, m in enumerate(MNAMES):
-    ys, lo_, hi_ = [], [], []
-    for c, l in keys:
-        r = POOLED[(POOLED.cond == c) & (POOLED.level == l) & (POOLED.method == m)].iloc[0]
-        ys.append(r.f1)
-        b2 = POOLED[(POOLED.cond == c) & (POOLED.level == l) & (POOLED.method == 'B2 rolling-z')].iloc[0].f1
-        lo_.append(max(0, r.f1 - (b2 + r.ci_lo)) if m != 'B2 rolling-z' else 0); hi_.append(max(0, (b2 + r.ci_hi) - r.f1) if m != 'B2 rolling-z' else 0)
-    xs = np.arange(len(keys)) + (i - 1.5) * w
-    ax.bar(xs, ys, w, color=COL[m], label=m)
-    if m != 'B2 rolling-z':
-        ax.errorbar(xs, ys, yerr=[lo_, hi_], fmt='none', ecolor='#212529', capsize=2, lw=1)
-ax.set_xticks(np.arange(len(keys))); ax.set_xticklabels(labels, fontsize=8)
-ax.set_ylabel('pooled event F1, 2009-2013\n(5 unseen channel groups)'); ax.set_ylim(0, 1); ax.legend(ncol=4, loc='upper right')
-ax.set_title('Frozen detectors on ESA Mission1 subsystem_6 (never used in development); thresholds from 2005-2008 only; disrupted = mean of 3 seeds')
-fig.tight_layout(); fig.savefig(f'{OUT}/fig_transfer.png', dpi=130); plt.close(fig)
+COL = {'B1 hold-z': '#9aa0a6', 'B2 rolling-z': '#5f6b7a', 'E (submitted)': '#d9480f', 'E-clean': '#f59f00', 'E-roll': '#1c7ed6'}
+def fig_pooled(PO, title, path):
+    keys = [(c, l) for c, l in CONDKEYS if ((PO.cond == c) & (PO.level == l)).any()]
+    labels = [c if l == 'None' else f'{c}\n{l}' for c, l in keys]
+    fig, ax = plt.subplots(figsize=(16, 5.5)); w = 0.16
+    for i, m in enumerate(MNAMES):
+        ys, lo_, hi_ = [], [], []
+        for c, l in keys:
+            r = PO[(PO.cond == c) & (PO.level == l) & (PO.method == m)].iloc[0]
+            b2 = PO[(PO.cond == c) & (PO.level == l) & (PO.method == 'B2 rolling-z')].iloc[0].f1
+            ys.append(r.f1)
+            lo_.append(max(0, r.f1 - (b2 + r.ci_lo)) if m != 'B2 rolling-z' else 0); hi_.append(max(0, (b2 + r.ci_hi) - r.f1) if m != 'B2 rolling-z' else 0)
+        xs = np.arange(len(keys)) + (i - 2) * w
+        ax.bar(xs, ys, w, color=COL[m], label=m)
+        if m != 'B2 rolling-z':
+            ax.errorbar(xs, ys, yerr=[lo_, hi_], fmt='none', ecolor='#212529', capsize=2, lw=1)
+    ax.set_xticks(np.arange(len(keys))); ax.set_xticklabels(labels, fontsize=8)
+    ax.set_ylabel('pooled event F1, 2009-2013'); ax.set_ylim(0, 1); ax.legend(ncol=5, loc='upper right')
+    ax.set_title(title, fontsize=11)
+    fig.tight_layout(); fig.savefig(path, dpi=130); plt.close(fig)
+if P1 is not None:
+    fig_pooled(P1, 'Test set 1: ESA Mission1 subsystem_6 groups 3-7 (21 channels, never used before PREREG.md); thresholds from 2005-2008; disrupted = mean of 3 seeds', f'{OUT}/fig_transfer_set1.png')
+fig_pooled(P2, 'Test set 2: Mission1 groups 9, 10, 13, 14, 18 (20 channels, untouched until PREREG2.md); thresholds from 2005-2008; disrupted = mean of 3 seeds', f'{OUT}/fig_transfer_set2.png')
 
 # %% [markdown]
 # ## 8. numbers_transfer.json (every transfer number quoted in the Writeup comes from here)
 
 # %%
-def pr(c, l, m, col):
-    r = POOLED[(POOLED.cond == c) & (POOLED.level == l) & (POOLED.method == m)]
+def pr(PO, c, l, m, col):
+    r = PO[(PO.cond == c) & (PO.level == l) & (PO.method == m)]
     return None if r.empty else round(float(r.iloc[0][col]), 4)
-NUMT = {'dataset': 'ESA Anomaly Dataset v1.0 Mission1 subsystem_6 groups 3-7 (held out) + channels 41-46 (reproduction check)',
+def table(PO):
+    keys = [(c, l) for c, l in CONDKEYS if ((PO.cond == c) & (PO.level == l)).any()]
+    return {(c if l == 'None' else f'{c}_{l}'): {m: {col: pr(PO, c, l, m, col) for col in ('recall', 'precision', 'f1', 'events', 'detected', 'false_alerts', 'fa_per_24h_per_group', 'f1_minus_B2', 'ci_lo', 'ci_hi')} for m in MNAMES} for c, l in keys}
+def per_group(gs):
+    return {g: {m: {k: (round(float(v), 4) if isinstance(v, (float, np.floating)) else int(v)) for k, v in RES[(RES.group == g) & (RES.cond == 'clean') & (RES.method == m)][['events', 'detected', 'false_alerts', 'recall', 'precision', 'f1', 'fa_per_24h']].iloc[0].items()} for m in MNAMES} for g in gs}
+NUMT = {'dataset': 'ESA Anomaly Dataset v1.0 Mission1: test set 1 = subsystem_6 groups 3-7; test set 2 = groups 9, 10, 13 (subsystem_6), 14 (subsystem_1), 18 (subsystem_3)',
         'versions': VERSIONS, 'hardware': HW, 'groups': {g: {k: v for k, v in INFO[g].items() if k != 'event_ids_eval'} for g in INFO},
-        'held_out_unique_eval_events': len(uniq), 'held_out_group_event_pairs': int(sum(INFO[g]['events']['eval'] for g in HELD_OUT)),
-        'pooled': {f'{c}' if l == 'None' else f'{c}_{l}': {m: {col: pr(c, l, m, col) for col in ('recall', 'precision', 'f1', 'events', 'detected', 'false_alerts', 'fa_per_24h_per_group', 'f1_minus_B2', 'ci_lo', 'ci_hi')} for m in MNAMES} for c, l in keys},
-        'dev_reproduction_clean': {m: {k: round(float(v), 4) for k, v in RES[(RES.group == 'dev 41-46') & (RES.cond == 'clean') & (RES.method == m)][['recall', 'precision', 'f1', 'fa_per_24h']].iloc[0].items()} for m in MNAMES} if 'dev 41-46' in INFO else None,
-        'per_group_clean': {g: {m: {k: (round(float(v), 4) if isinstance(v, (float, np.floating)) else int(v)) for k, v in RES[(RES.group == g) & (RES.cond == 'clean') & (RES.method == m)][['events', 'detected', 'false_alerts', 'recall', 'precision', 'f1', 'fa_per_24h']].iloc[0].items()} for m in MNAMES} for g in HELD_OUT},
+        'unique_eval_events': {k: len(v) for k, v in uniq.items()},
+        'group_event_pairs': {tag: int(sum(INFO[g]['events']['eval'] for g in gs)) for tag, gs in (('set1', SET1), ('set2', HELD_OUT))},
+        'set1_pooled': table(P1) if P1 is not None else None, 'set2_pooled': table(P2),
+        'set1_per_group_clean': per_group(SET1), 'set2_per_group_clean': per_group(HELD_OUT),
         'total_seconds': round(time.time() - T_START, 1)}
 json.dump(NUMT, open(f'{OUT}/numbers_transfer.json', 'w'), indent=1, default=lambda o: o.item() if hasattr(o, 'item') else str(o))
 tick('done')
