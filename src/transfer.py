@@ -577,3 +577,82 @@ NUMT = {'dataset': 'ESA Anomaly Dataset v1.0 Mission1: test set 1 = subsystem_6 
         'total_seconds': round(time.time() - T_START, 1)}
 json.dump(NUMT, open(f'{OUT}/numbers_transfer.json', 'w'), indent=1, default=lambda o: o.item() if hasattr(o, 'item') else str(o))
 tick('done')
+
+# %% [markdown]
+# ## 9. Post-hoc analysis (added after the results above were seen; not pre-registered)
+# (a) On test set 2, B1 has a higher clean F1 than B2, so E-roll is also compared with the stronger of B1 and B2 in each condition (same month bootstrap).
+# (b) Pooled detection delay (event-weighted mean of each group's mean delay), missed events, CAN'T TELL share and observation coverage per condition.
+# (c) Scoring time on the clean 5-year evaluation period, summed over the groups of each set.
+
+# %%
+def vs_best_baseline(gs, method='E-roll'):
+    R = REC[REC.group.isin(gs)]
+    out = {}
+    for cond, level in CONDKEYS:
+        def mc(m):
+            r = R[(R.cond == cond) & (R.level == level) & (R.method == m)]
+            seeds = sorted(r.seed.unique()) or [0]
+            det = np.zeros(NM); nev = np.zeros(NM); fa = np.zeros(NM)
+            for sd in seeds:
+                q_ = r[r.seed == sd]; e_ = q_[q_.kind == 'ev']; f_ = q_[q_.kind == 'fa']
+                nev += np.bincount(e_.month, minlength=NM)[:NM]; det += np.bincount(e_.month, weights=e_.n, minlength=NM)[:NM]
+                fa += np.bincount(f_.month, weights=f_.n, minlength=NM)[:NM]
+            return det / len(seeds), nev / len(seeds), fa / len(seeds)
+        cnt = {m: mc(m) for m in ('B1 hold-z', 'B2 rolling-z', method)}
+        if cnt['B2 rolling-z'][1].sum() == 0:
+            continue
+        pt = {m: float(f1_of(*cnt[m])[0]) for m in cnt}
+        best = max(('B1 hold-z', 'B2 rolling-z'), key=lambda m: pt[m])
+        d = f1_of(*(c[BOOT] for c in cnt[method]))[0] - f1_of(*(c[BOOT] for c in cnt[best]))[0]
+        lo_, hi_ = np.percentile(d, [2.5, 97.5])
+        out[cond if level == 'None' else f'{cond}_{level}'] = {'best_baseline': best, 'f1_best_baseline': round(pt[best], 4), 'f1_' + method: round(pt[method], 4),
+                                                              'diff': round(pt[method] - pt[best], 4), 'ci_lo': round(float(lo_), 4), 'ci_hi': round(float(hi_), 4)}
+    return out
+VSB = {'set2': vs_best_baseline(HELD_OUT)}
+if SET1:
+    VSB['set1'] = vs_best_baseline(SET1)
+print(json.dumps(VSB, indent=1))
+
+def describe(gs):
+    H = RES[RES.group.isin(gs)].copy()
+    H['delay_sum'] = H.delay_mean_min.fillna(0) * H.detected
+    a = H.groupby(['cond', 'level', 'method', 'seed'], sort=False).agg(detected=('detected', 'sum'), missed=('missed', 'sum'), missed_no_ev=('missed_no_evidence', 'sum'),
+                                                                     delay_sum=('delay_sum', 'sum'), cant_tell=('cant_tell_frac', 'mean'), coverage=('coverage_cells', 'mean')).reset_index()
+    a['delay_mean_min'] = a.delay_sum / a.detected.replace(0, np.nan)
+    b = a.groupby(['cond', 'level', 'method'], sort=False).agg(missed=('missed', 'mean'), missed_no_ev=('missed_no_ev', 'mean'), delay_mean_min=('delay_mean_min', 'mean'),
+                                                             cant_tell=('cant_tell', 'mean'), coverage=('coverage', 'mean')).reset_index()
+    return b
+DESC2 = describe(HELD_OUT)
+print(DESC2.round(3).to_string())
+RT = {tag: {m: round(sum(INFO[g]['runtime_clean_s'][m] for g in gs), 2) for m in MNAMES} for tag, gs in (('set1', SET1), ('set2', HELD_OUT)) if gs}
+print('scoring time, clean 5-year evaluation period, summed over groups (s):', RT)
+NUMT['posthoc'] = {'vs_best_baseline': VSB, 'runtime_s_sum_over_groups': RT,
+                   'set2_describe': {(c if l == 'None' else f'{c}_{l}'): {m: {k: (None if pd.isna(v) else round(float(v), 4)) for k, v in DESC2[(DESC2.cond == c) & (DESC2.level == l) & (DESC2.method == m)][['missed', 'missed_no_ev', 'delay_mean_min', 'cant_tell', 'coverage']].iloc[0].items()}
+                                                                 for m in MNAMES if ((DESC2.cond == c) & (DESC2.level == l) & (DESC2.method == m)).any()}
+                                     for c, l in CONDKEYS if ((DESC2.cond == c) & (DESC2.level == l)).any()}}
+json.dump(NUMT, open(f'{OUT}/numbers_transfer.json', 'w'), indent=1, default=lambda o: o.item() if hasattr(o, 'item') else str(o))
+tick('post-hoc done')
+
+# %% [markdown]
+# (d) Seed variation on test set 2: pooled F1, recall and false alerts per 24 h computed separately for each disruption seed, then mean and sd over the 3 seeds; recall relative to clean.
+
+# %%
+def per_seed(gs):
+    H = RES[RES.group.isin(gs)]
+    days = len(gs) * (b_e - a_e) * STEP / 86400.0
+    a = H.groupby(['cond', 'level', 'method', 'seed'], sort=False).agg(det=('detected', 'sum'), ev=('events', 'sum'), fa=('false_alerts', 'sum')).reset_index()
+    a['recall'] = a.det / a.ev; a['precision'] = np.where(a.det + a.fa > 0, a.det / (a.det + a.fa).replace(0, np.nan), 0)
+    a['f1'] = np.where(a.recall + a.precision > 0, 2 * a.recall * a.precision / (a.recall + a.precision).replace(0, np.nan), 0)
+    a['fa24'] = a.fa / days
+    b = a.groupby(['cond', 'level', 'method'], sort=False).agg(f1=('f1', 'mean'), f1_sd=('f1', 'std'), recall=('recall', 'mean'), recall_sd=('recall', 'std'),
+                                                             fa24=('fa24', 'mean'), fa24_sd=('fa24', 'std')).reset_index()
+    cl = b[b.cond == 'clean'].set_index('method')
+    b['recall_rel_clean'] = [r.recall / cl.loc[r.method, 'recall'] if cl.loc[r.method, 'recall'] > 0 else np.nan for r in b.itertuples()]
+    return b
+SEEDV = per_seed(HELD_OUT)
+print(SEEDV.round(3).to_string())
+NUMT['posthoc']['set2_seed_variation'] = {(c if l == 'None' else f'{c}_{l}'): {m: {k: (None if pd.isna(v) else round(float(v), 4)) for k, v in SEEDV[(SEEDV.cond == c) & (SEEDV.level == l) & (SEEDV.method == m)][['f1', 'f1_sd', 'recall', 'recall_sd', 'fa24', 'fa24_sd', 'recall_rel_clean']].iloc[0].items()}
+                                                                   for m in MNAMES if ((SEEDV.cond == c) & (SEEDV.level == l) & (SEEDV.method == m)).any()}
+                                           for c, l in CONDKEYS if ((SEEDV.cond == c) & (SEEDV.level == l)).any()}
+json.dump(NUMT, open(f'{OUT}/numbers_transfer.json', 'w'), indent=1, default=lambda o: o.item() if hasattr(o, 'item') else str(o))
+tick('seed variation done')
